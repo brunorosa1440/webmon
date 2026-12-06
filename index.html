@@ -1465,10 +1465,19 @@ function spriteEditorHTML(id){
    <div class="petools"><div class="vrow">${[['pen','Pencil'],['eraser','Eraser'],['fill','Fill'],['pick','Picker']].map(([k,n])=>`<button class="vbtn sm ${PE.tool===k?'':'ghost'}" data-act="peTool" data-t="${k}">${n}</button>`).join('')}</div>
    <div class="pechk"><label><input type="checkbox" id="peMir" ${PE.mirror?'checked':''}> Mirror drawing</label><label><input type="checkbox" id="peGrid" ${PE.grid?'checked':''}> Grid</label></div>
    <div class="vrow"><input type="color" id="peCol" value="${PE.color}" aria-label="Custom color" style="width:48px;height:44px;border:0;padding:0;background:none"><div class="pepal">${pal.map(c=>`<button style="background:${c}" data-act="peCol" data-c="${c}" class="${c===PE.color?'on':''}" aria-label="Color ${c}"></button>`).join('')}</div></div>
-   <div class="vrow"><button class="vbtn ghost sm" data-act="peUndo" ${PE.undo.length?'':'disabled'}>Undo</button><button class="vbtn ghost sm" data-act="peClear">Clear</button><button class="vbtn ghost sm" data-act="peFlip">Flip</button><button class="vbtn ghost sm" data-act="peOutline">Add outline</button><button class="vbtn ghost sm" data-act="peLoad">Reload saved</button></div>
-   <div class="vrow"><label class="vbtn ghost sm" style="display:inline-flex;align-items:center">Import image<input type="file" id="peFile" accept="image/png,image/gif,image/webp,image/jpeg" hidden></label><span class="vnote">Scaled to 64&times;64 pixels.</span></div>
+   <div class="vrow"><button class="vbtn ghost sm" data-act="peUndo" ${PE.undo.length?'':'disabled'}>Undo</button><button class="vbtn ghost sm" data-act="peClear">Clear</button><button class="vbtn ghost sm" data-act="peFlip">Flip</button><button class="vbtn ghost sm" data-act="peOutline">Add outline</button><button class="vbtn ghost sm" data-act="peLoad">Reload saved</button><button class="vbtn ghost sm" data-act="peBg">Remove background</button></div>
+   <div class="vrow"><label class="vbtn ghost sm" style="display:inline-flex;align-items:center">Import image<input type="file" id="peFile" accept="image/png,image/gif,image/webp,image/jpeg" hidden></label><span class="vnote">Scaled to 64&times;64 pixels; the background is removed automatically.</span></div>
    <div class="vrow"><button class="vbtn gold" data-act="peSave">Save ${PE.which==='f'?'front':'back'} sprite</button>${MOD.species[id]&&MOD.species[id].sprite&&MOD.species[id].sprite[PE.which]?`<button class="vbtn ghost sm" data-act="peReset">Remove custom ${PE.which==='f'?'front':'back'}</button>`:''}</div>
    <p class="vnote">Draw on the 64&times;64 grid. The outline color is the one currently selected. The back sprite is what players see of their own creature in battle.</p></div></div>`}
+function removeBg(c,tol=48){const w=c.width,h=c.height,g=c.getContext('2d'),im=g.getImageData(0,0,w,h),d=im.data;
+  const edge=[];for(let x=0;x<w;x++)edge.push([x,0],[x,h-1]);for(let y=0;y<h;y++)edge.push([0,y],[w-1,y]);
+  const seeds=edge.filter(([x,y])=>d[(y*w+x)*4+3]>16);if(!seeds.length)return 0;
+  const cnt={};for(const[x,y]of seeds){const i=(y*w+x)*4,k=(d[i]>>4)+','+(d[i+1]>>4)+','+(d[i+2]>>4);cnt[k]=(cnt[k]||0)+1}
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(([,n])=>n>=seeds.length*.08).map(([k])=>k.split(',').map(v=>v*16+8));
+  const near=i=>top.some(([r,gg,b])=>(d[i]-r)**2+(d[i+1]-gg)**2+(d[i+2]-b)**2<=tol*tol*3);
+  const seen=new Uint8Array(w*h),st=[];for(const[x,y]of seeds){const p=y*w+x;if(near(p*4)){seen[p]=1;st.push(p)}}let n=0;
+  while(st.length){const p=st.pop();d[p*4+3]=0;n++;const x=p%w,y=(p-x)/w;for(const q of[x>0?p-1:-1,x<w-1?p+1:-1,y>0?p-w:-1,y<h-1?p+w:-1])if(q>=0&&!seen[q]&&d[q*4+3]>16&&near(q*4)){seen[q]=1;st.push(q)}}
+  g.putImageData(im,0,0);return n}
 function peDraw(){const c=$('pe');if(!c)return;const g=c.getContext('2d');g.clearRect(0,0,64,64);g.drawImage(pxToCanvas(PE.px),0,0);const p=$('pePrev');if(p)p.src=pxToCanvas(PE.px).toDataURL()}
 function pePush(){PE.undo.push(PE.px.slice());if(PE.undo.length>40)PE.undo.shift()}
 function peSet(x,y,v){if(x<0||y<0||x>63||y>63)return;PE.px[y*64+x]=v;if(PE.mirror)PE.px[y*64+63-x]=v}
@@ -1485,8 +1494,9 @@ function peInit(){const c=$('pe');peDraw();let down=false,last=null;
   $('peMir').onchange=e=>{PE.mirror=e.target.checked};
   $('peGrid').onchange=e=>{PE.grid=e.target.checked;document.querySelector('.pewrap').classList.toggle('grid',PE.grid)};
   $('peCol').oninput=e=>{PE.color=e.target.value.toLowerCase();document.querySelectorAll('.pepal button').forEach(b=>b.classList.toggle('on',b.dataset.c===PE.color));if(PE.tool==='eraser'||PE.tool==='pick'){PE.tool='pen'}};
-  $('peFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const t=mkc(64,64),g=t.getContext('2d'),s=Math.min(64/im.width,64/im.height),w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s));
-    g.imageSmoothingEnabled=im.width>256;g.drawImage(im,Math.floor((64-w)/2),64-h,w,h);pePush();PE.px=pxFromCanvas(t);peDraw();refreshUndo()};im.onerror=()=>toast('That file could not be read as an image.','bad');im.src=rd.result};rd.readAsDataURL(f)}}
+  $('peFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,512/Math.max(im.width,im.height)),src=mkc(Math.max(1,Math.round(im.width*k)),Math.max(1,Math.round(im.height*k))),sg=src.getContext('2d');sg.drawImage(im,0,0,src.width,src.height);const cut=removeBg(src);
+    const t=mkc(64,64),g=t.getContext('2d'),s=Math.min(64/src.width,64/src.height),w=Math.max(1,Math.round(src.width*s)),h=Math.max(1,Math.round(src.height*s));
+    g.imageSmoothingEnabled=src.width>128;g.drawImage(src,Math.floor((64-w)/2),64-h,w,h);pePush();PE.px=pxFromCanvas(t);peDraw();refreshUndo();if(cut)toast('Background removed. Use Undo if it took too much.')};im.onerror=()=>toast('That file could not be read as an image.','bad');im.src=rd.result};rd.readAsDataURL(f)}}
 function refreshUndo(){const b=document.querySelector('[data-act=peUndo]');if(b)b.disabled=!PE.undo.length}
 Object.assign(ACT,{
   edPick:d=>{UI.edSp=d.sp;UI.draft=null;UI.del=0;PE.px=null;render()},
@@ -1515,6 +1525,7 @@ Object.assign(ACT,{
   peClear:()=>{pePush();PE.px=new Array(4096).fill(null);peDraw();refreshUndo()},
   peFlip:()=>{pePush();const n=new Array(4096);for(let y=0;y<64;y++)for(let x=0;x<64;x++)n[y*64+x]=PE.px[y*64+63-x];PE.px=n;peDraw();refreshUndo()},
   peOutline:()=>{pePush();const s=PE.px.slice();for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=y*64+x;if(s[i])continue;if((x>0&&s[i-1])||(x<63&&s[i+1])||(y>0&&s[i-64])||(y<63&&s[i+64]))PE.px[i]=PE.color}peDraw();refreshUndo()},
+  peBg:()=>{const c=pxToCanvas(PE.px);const n=removeBg(c,40);if(!n)return toast('No background found at the edges.','bad');pePush();PE.px=pxFromCanvas(c);peDraw();refreshUndo();toast('Background removed.')},
   peLoad:()=>{pePush();PE.px=pxFromCanvas(PE.which==='f'?SPR[PE.id].f:SPR[PE.id].b);peDraw();refreshUndo()},
   peSave:async()=>{if(!PE.px.some(Boolean))return toast('The sprite is empty.','bad');const id=PE.id,o=MOD.species[id]||(MOD.species[id]={});o.sprite=o.sprite||{};o.sprite[PE.which]=pxToCanvas(PE.px).toDataURL();
     if(!saveMod()){delete o.sprite[PE.which];return}await applyMods();PE.px=pxFromCanvas(PE.which==='f'?SPR[id].f:SPR[id].b);sfx('ok');toast('Sprite saved!','gold');render()},
