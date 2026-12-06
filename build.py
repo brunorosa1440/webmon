@@ -98,7 +98,7 @@ R("function enemyMove(){const w=B.wild,ok=w.moves.filter(s=>s.pp>0);return ok.le
 R("d.onmouseenter=()=>set(i);","d.onpointermove=e=>{if(e.pointerType==='mouse'&&sel!==i)set(i)};")
 R("n.onmouseenter=null","n.onpointermove=null")
 i=s.index("/* ---------- title + field ---------- */");j=s.index("/* ---------- shell ---------- */")
-s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+s[j:]
+s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+s[j:]
 s=re.sub(r"let armed=false;const rb=\$\('reset'\);\nrb\.onclick=[^\n]*\n[^\n]*location\.reload\(\)\};\n","",s,count=1)
 R("\nmain();\n","\nboot();\n")
 R("<title>Tall Grass Battle</title>","<title>Verdant Trails</title>")
