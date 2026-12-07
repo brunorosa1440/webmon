@@ -135,8 +135,17 @@ R("Lv${m.lv}${m.hp<=0?' &middot; FNT':''}","Lv${m.lv}${m.hp<=0?' &middot; FNT':m
 R("else{bag[a.id]--;const m=party[a.t],f=m.hp;m.hp=it.k==='revive'","else if(it.k==='cure'){bag[a.id]--;const m=party[a.t];m.status=null;m.sleep=0;if(a.t===B.pi)stTag('p',m);sfx('heal');await say(`You used a ${it.n}. ${nm(m)} is cured!`)}\n    else{bag[a.id]--;const m=party[a.t],f=m.hp;if(it.k==='revive'){m.status=null;m.sleep=0}m.hp=it.k==='revive'")
 R("if(mode==='item'){const it=ITEM[itemId];if(it.k==='revive'?m.hp>0:","if(mode==='item'){const it=ITEM[itemId];if(it.k==='cure'?!(m.status&&m.hp>0):it.k==='revive'?m.hp>0:")
 R("const v=mv.p?mv.p*eff(","const v=(!mv.p&&mv.st&&me.status)?0:mv.p?mv.p*eff(")
+# ---- raid mode in the battle engine ----
+R("(B.trainer?`Foe ${nm(m)}`:`Wild ${nm(m)}`)","(B.trainer?`Foe ${nm(m)}`:B.raid?`The raid boss ${nm(m)}`:`Wild ${nm(m)}`)")
+R("result:'ran',coins:0};party.forEach(m=>m.st={atk:0,def:0});","result:'ran',coins:0};party.forEach(m=>m.st={atk:0,def:0});if(spec.raid){const X=spec.raid;w.mhp=X.max;w.hp=X.hp;w.atk=X.atk;w.def=X.def;w.shiny=X.shiny;w.raid=1;w.status=null;B.raid={turns:X.turns,used:0,dealt:0,mult:X.mult}}")
+R("  const f=tg.hp;tg.hp=Math.max(0,tg.hp-d);","  if(B.raid){if(tg===B.wild){d=Math.max(1,Math.round(d*B.raid.mult));d=Math.min(d,tg.hp-1);B.raid.dealt+=Math.max(0,d)}else d=Math.max(1,Math.min(Math.round(d*.6),Math.ceil(tg.mhp*.22)))}\n  const f=tg.hp;tg.hp=Math.max(0,tg.hp-d);")
+R("if(r==='end')return}}","if(r==='end')return;if(B.raid&&a===0){B.raid.used++;if(B.raid.used>=B.raid.turns&&B.wild.hp>0&&party.some(m=>m.hp>0)){await say(`You used all of today's raid attacks. ${nm(B.wild)} is still standing!`);B.result='raid';return}}}}")
+R("if(it.k==='ball'){const r=await throwBall(a.id);if(r)return r}","if(it.k==='ball'){if(B.raid){const ok=raidBallOk();if(ok!==true){await say(ok);return}}const r=await throwBall(a.id);if(r)return r}")
+R("await say(`A wild ${nm(w)} appeared!`)","await say(B.raid?`The raid boss ${nm(w)} appeared!`:`A wild ${nm(w)} appeared!`)")
+R("*SP[w.sp].cr*it.m*","*(w.raid?raidCr(w.sp):SP[w.sp].cr)*it.m*")
+R("  B.runs++;const me=party[B.pi],w=B.wild;let ok=me.spd>=w.spd;","  if(B.raid){sfx('run');await say('You left the raid.');B.result='raid';return 'end'}\n  B.runs++;const me=party[B.pi],w=B.wild;let ok=me.spd>=w.spd;")
 i=s.index("/* ---------- title + field ---------- */");j=s.index("/* ---------- shell ---------- */")
-s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/sprdata.js').read()+"\n"+open('src/newmons.js').read()+"\n"+open('src/status.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/lotto.js').read()+"\n"+open('src/restevo.js').read()+"\n"+open('src/boxes.js').read()+"\n"+open('src/eggs.js').read()+"\n"+open('src/community.js').read()+"\n"+s[j:]
+s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/sprdata.js').read()+"\n"+open('src/newmons.js').read()+"\n"+open('src/status.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/lotto.js').read()+"\n"+open('src/restevo.js').read()+"\n"+open('src/boxes.js').read()+"\n"+open('src/eggs.js').read()+"\n"+open('src/community.js').read()+"\n"+open('src/raid.js').read()+"\n"+s[j:]
 s=re.sub(r"let armed=false;const rb=\$\('reset'\);\nrb\.onclick=[^\n]*\n[^\n]*location\.reload\(\)\};\n","",s,count=1)
 R("\nmain();\n","\nboot();\n")
 R("<title>Tall Grass Battle</title>","<title>Verdant Trails</title>")

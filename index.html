@@ -337,6 +337,17 @@ tr.vme td{background:#fff6cc!important;font-weight:700}
 .vplot{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:#fff;border:2px solid #c8d8c0;border-radius:12px;padding:10px}
 .vplot img{width:96px;height:96px}.vplot .vcbar{width:100%}.vplot.ready{border-color:#e8b820;background:#fffbe8}.vplot.buy{justify-content:center;border-style:dashed;min-height:180px}
 @media(max-width:420px){#vtabs a{font-size:12px!important}}
+
+.vraid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:start}
+@media(max-width:760px){.vraid{grid-template-columns:1fr}}
+.vraidboss{background:radial-gradient(circle at 50% 60%,#5a3a8a 0,#2a1a40 70%);border:3px solid #1a1420;border-radius:14px;padding:12px;color:#fff;box-shadow:0 4px 0 #0c0a14}
+.vraidboss.leg{background:radial-gradient(circle at 50% 60%,#a8842a 0,#3a2a10 70%)}
+.vrbhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vrbhead b{font-size:24px;flex:1}.vtype{font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px;color:#fff}
+.vrbart{display:grid;place-items:center;padding:6px 0}.vrbart img{width:min(256px,70vw);height:auto;aspect-ratio:1;filter:drop-shadow(0 0 12px rgba(255,120,80,.55));animation:vbreath 2.4s ease-in-out infinite}
+@keyframes vbreath{50%{transform:translateY(-4px) scale(1.02)}}
+.vrbhp{display:flex;align-items:center;gap:8px;font-weight:700;color:#ffd23f}.vrbhp .vcbar{flex:1}
+.vcbar.big{height:14px;position:relative;background:#2a2a3a;border-color:#000}.vcbar.big em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.8}
+.vraidboss .vnote{color:#d8d0f0}.vflash.bad{background:#f8c8c0;border:2px solid #c84a3a;color:#4a120a}
 </style>
 </head>
 <body>
@@ -795,12 +806,12 @@ async function anHP(m,from,to,w){const d=clamp(Math.abs(from-to)/m.mhp*1500,250,
 
 /* ---------- battle ---------- */
 let B=null;
-const pLabel=m=>m===B.wild?(B.trainer?`Foe ${nm(m)}`:`Wild ${nm(m)}`):nm(m);
+const pLabel=m=>m===B.wild?(B.trainer?`Foe ${nm(m)}`:B.raid?`The raid boss ${nm(m)}`:`Wild ${nm(m)}`):nm(m);
 const lower=s=>s[0].toLowerCase()+s.slice(1);
 async function startBattle(spec,kind){
   const lead=party.findIndex(m=>m.hp>0);
   const T=spec.trainer||null,foes=T?T.team.map(t=>mk(t.sp,t.lv)):[mk(spec.sp,spec.lv)],w=foes[0],sp=w.sp;G.seen[sp]=1;
-  B={wild:w,foes,fi:0,trainer:T,pi:lead,runs:0,lastAct:0,lastMove:0,pk:0,result:'ran',coins:0};party.forEach(m=>m.st={atk:0,def:0});
+  B={wild:w,foes,fi:0,trainer:T,pi:lead,runs:0,lastAct:0,lastMove:0,pk:0,result:'ran',coins:0};party.forEach(m=>m.st={atk:0,def:0});if(spec.raid){const X=spec.raid;w.mhp=X.max;w.hp=X.hp;w.atk=X.atk;w.def=X.def;w.shiny=X.shiny;w.raid=1;w.status=null;B.raid={turns:X.turns,used:0,dealt:0,mult:X.mult}}
   S.bg=buildBg(kind);S.ep=plat(52,12,PLATC[kind]);S.pp=plat(68,14,PLATC[kind]);
   TX.textContent='';boxOn('e',false);boxOn('p',false);
   music('battle');
@@ -809,7 +820,7 @@ async function startBattle(spec,kind){
   await tween(450,p=>S.stripes=1-p);S.stripes=null;
   await tween(1300,p=>{const e=1-(1-p)*(1-p);S.ex=-240*(1-e);S.px=240*(1-e)});
   if(T)await foeIntro(T,w);else{cry(sp);box('e',w);boxOn('e',true);if(w.shiny)await shinySparkle();
-  await say(`A wild ${nm(w)} appeared!`)}
+  await say(B.raid?`The raid boss ${nm(w)} appeared!`:`A wild ${nm(w)} appeared!`)}
   await sendOut(lead,true);
   await loop();
   stopMusic();
@@ -839,7 +850,7 @@ async function loop(){
     else if(a===1){const it=await bagScreen(true);if(!it)continue;r=await turn({k:'item',...it})}
     else if(a===2){const i=await partyScreen('battle');if(i<0)continue;r=await turn({k:'switch',i})}
     else r=await tryRun();
-    if(r==='end')return}}
+    if(r==='end')return;if(B.raid&&a===0){B.raid.used++;if(B.raid.used>=B.raid.turns&&B.wild.hp>0&&party.some(m=>m.hp>0)){await say(`You used all of today's raid attacks. ${nm(B.wild)} is still standing!`);B.result='raid';return}}}}
 async function moveMenu(me){
   if(me.moves.every(s=>s.pp<=0)){await say(`${nm(me)} has no moves left!`,'auto');return 'flail'}
   show('mv');const info=$('minfo');
@@ -861,7 +872,7 @@ async function turn(a){
       await useMove(user,isP?B.wild:party[B.pi],id||enemyMove(),isP);const r=await checkFaint();if(r)return r}
     return await endTurn()}
   if(a.k==='item'){const it=ITEM[a.id];
-    if(it.k==='ball'){const r=await throwBall(a.id);if(r)return r}
+    if(it.k==='ball'){if(B.raid){const ok=raidBallOk();if(ok!==true){await say(ok);return}}const r=await throwBall(a.id);if(r)return r}
     else if(it.k==='cure'){bag[a.id]--;const m=party[a.t];m.status=null;m.sleep=0;if(a.t===B.pi)stTag('p',m);sfx('heal');await say(`You used a ${it.n}. ${nm(m)} is cured!`)}
     else{bag[a.id]--;const m=party[a.t],f=m.hp;if(it.k==='revive'){m.status=null;m.sleep=0}m.hp=it.k==='revive'?Math.floor(m.mhp/2):Math.min(m.mhp,m.hp+it.v);sfx('heal');if(a.t===B.pi)await anHP(m,f,m.hp,'p');await say(`You used a ${it.n}. ${nm(m)} recovered ${m.hp-f} HP!`)}}
   if(a.k==='switch'){await recall();await sendOut(a.i,false)}
@@ -884,6 +895,7 @@ async function useMove(u,tg,id,isP){
   if(mv.t===SP[u.sp].t)d=Math.floor(d*1.5);d=Math.floor(d*e);d=Math.max(1,Math.floor(d*(85+rnd(16))/100));
   await fx(isP,mv.t);sfx(e>1?'super':e<1?'weak':'hit');
   const tv=isP?S.enemy:S.player;tv.blink=true;S.shake=e>1?2:1;await sleep(420);tv.blink=false;S.shake=0;
+  if(B.raid){if(tg===B.wild){d=Math.max(1,Math.round(d*B.raid.mult));d=Math.min(d,tg.hp-1);B.raid.dealt+=Math.max(0,d)}else d=Math.max(1,Math.min(Math.round(d*.6),Math.ceil(tg.mhp*.22)))}
   const f=tg.hp;tg.hp=Math.max(0,tg.hp-d);await anHP(tg,f,tg.hp,isP?'e':'p');
   if(crit)await say('A critical hit!','auto');
   if(e>1)await say("It's super effective!",'auto');else if(e<1)await say("It's not very effective...",'auto');
@@ -945,7 +957,7 @@ async function throwBall(id){
   await tween(620,p=>{b.x=30+(tx-30)*p;b.y=112+(ty-112)*p-Math.sin(p*Math.PI)*52;b.rot=p*14});
   sfx('pop');burst(tx,ty,['#ffffff','#ffd23f'],16,80);S.enemy.white=true;await tween(320,p=>S.enemy.scale=1-p);S.enemy.vis=false;b.rot=0;
   await tween(320,p=>b.y=ty+(EP.y-4-ty)*p*p);sfx('shake');await tween(160,p=>b.y=EP.y-4-7*Math.sin(p*Math.PI));
-  const a=Math.floor(((3*w.mhp-2*w.hp)*SP[w.sp].cr*it.m*(w.status==='slp'?2:w.status?1.5:1))/(3*w.mhp));let n=0,caught=false;
+  const a=Math.floor(((3*w.mhp-2*w.hp)*(w.raid?raidCr(w.sp):SP[w.sp].cr)*it.m*(w.status==='slp'?2:w.status?1.5:1))/(3*w.mhp));let n=0,caught=false;
   if(a>=255){caught=true;n=3}else{const bb=Math.floor(1048560/Math.sqrt(Math.sqrt(16711680/Math.max(1,a))));while(n<4&&rnd(65536)<bb)n++;caught=n===4;n=Math.min(n,3)}
   for(let i=0;i<n;i++){await sleep(480);sfx('shake');await tween(340,p=>b.rot=Math.sin(p*Math.PI*2)*.55);b.rot=0}
   await sleep(450);
@@ -959,6 +971,7 @@ async function throwBall(id){
   await say(['Oh no! The creature broke free!','Aww! It appeared to be caught!','Argh! Almost had it!','Shoot! It was so close, too!'][n]);return null}
 async function tryRun(){
   if(B.trainer){await say("No! There's no running from a trainer battle!");return null}
+  if(B.raid){sfx('run');await say('You left the raid.');B.result='raid';return 'end'}
   B.runs++;const me=party[B.pi],w=B.wild;let ok=me.spd>=w.spd;if(!ok){const F=(Math.floor(me.spd*128/w.spd)+30*B.runs)%256;ok=rnd(256)<F}
   if(ok){sfx('run');await say('Got away safely!');return 'end'}
   await say("Can't escape!",'auto');await useMove(B.wild,party[B.pi],enemyMove(),false);return await checkFaint()}
@@ -2493,6 +2506,63 @@ ACT.harvest=d=>{const g=GD(),i=+d.i,p=g.plots[i];if(!p||stageOf(p).st<4)return;c
   bag[id]=(bag[id]||0)+n;g.seeds[p.t]=(g.seeds[p.t]||0)+sd;g.plots[i]=null;sfx('catch');toast(`Harvested ${n} ${ITEM[id].n}${n>1?'s':''} and ${sd} seed${sd>1?'s':''}!`,'gold');gainTXP(2);saveAcc();render()};
 ACT.buySeed=d=>{const g=GD(),pr=BERRY[d.t][4];if(G.money<pr)return;G.money-=pr;g.seeds[d.t]=(g.seeds[d.t]||0)+1;sfx('ok');saveAcc();render()};
 ACT.buyPlot=()=>{const g=GD(),pr=PLOT_COST[g.plots.length];if(g.plots.length>=6||G.money<pr)return;G.money-=pr;g.plots.push(null);sfx('ok');saveAcc();render()};
+
+/* ================= WEEKLY RAIDS ================= */
+ic('raid',['#e8402a','#8a1a10','#ffd23f','#1a1420'],h=>{h.p([[8,1],[15,8],[8,15],[1,8]],'#8a1a10');h.p([[8,3],[13,8],[8,13],[3,8]],'#e8402a');h.r(7,5,2,4,'#ffd23f');h.r(7,10,2,2,'#ffd23f')});
+const RAID_LV=5,RAID_HP=25000,RAID_HITS=20,RAID_CATCH=.15,RAID_BOSSLV=60;
+const RAID_POOL=['terragolem','lanternox','cragmaw','plushare','pyrolynx','cascadrop','thornback','stonebrute','crestwing','ladhorn','honeywisp'];
+const weekStart=(t=Date.now())=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+const wkId=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function raidBossSp(id){const n=Math.floor(weekStart().getTime()/6048e5);const pool=RAID_POOL.filter(s=>SP[s]);
+  if(n%4===3){const L=['aurexion','azuryth'].filter(s=>SP[s]);if(L.length)return L[(n>>2)%L.length]}return pool[hashS(id)%pool.length]}
+function RD(){const w=weekStart(),id=wkId(w);if(!G.raid||G.raid.w!==id){const sp=raidBossSp(id),b=mk(sp,RAID_BOSSLV);
+    G.raid={w:id,sp,shiny:hashS(id+G.name)%64===0,atk:b.atk,def:b.def,dmg:0,hits:{d:'',n:0},tries:0,caught:0,ms:{},log:[]}}
+  const r=G.raid;if(r.hits.d!==today())r.hits={d:today(),n:0};return r}
+/* the rest of the community wears the boss down through the week */
+function npcDmg(r){const f=Math.min(1,(Date.now()-weekStart().getTime())/(6.5*864e5));return Math.round(RAID_HP*.72*(1-Math.pow(1-f,1.6)))}
+const raidLeft=r=>Math.max(1,RAID_HP-npcDmg(r)-r.dmg);
+const raidEnds=()=>weekStart().getTime()+6048e5;
+function raidBoard(r){const c=CM(),f=npcDmg(r)/(RAID_HP*.72||1);const L=c.npcs.map(n=>({u:n.u,d:Math.round((hashS(n.u+r.w)%1000)/1000*n.tlv*95*f)})).filter(x=>x.d>0);
+  L.push({u:G.name,d:r.dmg,me:1});return L.sort((a,b)=>b.d-a.d)}
+const RMS=[[500,'2 Super Capsules',r=>{bag.sup=(bag.sup||0)+2}],[1500,'1 Level Treat',r=>{bag.treat=(bag.treat||0)+1}],[3000,'1,500 coins',r=>{G.money+=1500}],[6000,'2 Level Treats + 300 chips',r=>{bag.treat=(bag.treat||0)+2;G.chips=(G.chips||0)+300}]];
+const catchTries=r=>Math.min(6,1+Math.floor(r.dmg/600));
+
+COMML.push(['raid','Raid Den','raid']);
+{const _g=group;group=function(r){return r==='raid'?'community':_g(r)}}
+
+const raidCr=sp=>SP[sp].legend?30:Math.max(60,SP[sp].cr);
+function raidBallOk(){const r=RD(),w=B.wild;if(r.caught)return'You already caught this raid boss!';if(w.hp/w.mhp>RAID_CATCH)return`${nm(w)} is too strong to catch! Weaken it below ${RAID_CATCH*100}% HP first.`;
+  if(r.tries>=catchTries(r))return'You have no catch attempts left this week. Deal more damage to earn more!';r.tries++;return true}
+PAGES.raid=()=>{if(G.tlv<RAID_LV)return head('Raid Den','Team up against a mighty creature')+`<div class="vcard"><p>The Raid Den opens at trainer level ${RAID_LV}.</p></div>`;
+  const r=RD(),bs=SP[r.sp],left=raidLeft(r),pct=left/RAID_HP,canCatch=pct<=RAID_CATCH&&!r.caught,res=UI.raidRes;UI.raidRes=null;
+  const hitsLeft=RAID_HITS-r.hits.n,board=raidBoard(r),pos=board.findIndex(x=>x.me)+1,alive=party.some(m=>m.hp>0);
+  const bimg=r.shiny?durl('sh_f'+r.sp,shinySpr(r.sp).f):imF(r.sp);
+  return head('Raid Den',`This week: ${bs.n}${bs.legend?' (LEGENDARY)':''} &middot; ends in ${fmtLeft(raidEnds()-Date.now())}`)+`<div class="vraid">
+  <div class="vraidboss ${bs.legend?'leg':''}"><div class="vrbhead"><b class="vpx">${bs.n}${r.shiny?' &#9733;':''}</b><span class="vtype" style="background:${TYPES[bs.t][1]}">${TYPES[bs.t][0]}</span><span>Lv ${RAID_BOSSLV}</span></div>
+   <div class="vrbart"><img class="px" src="${bimg}" alt="${bs.n}"></div>
+   <div class="vrbhp"><span>HP</span><div class="vcbar big"><i style="width:${pct*100}%;background:${pct>.5?'#3cc04a':pct>RAID_CATCH?'#e8b820':'#e8402a'}"></i><em style="left:${RAID_CATCH*100}%" title="Catchable below this line"></em></div></div>
+   <p class="vnote" style="margin:4px 0 0;text-align:center">${fmt(left)} / ${fmt(RAID_HP)} HP &middot; ${board.length} trainers have joined</p></div>
+  <div>${res?`<div class="vflash ${res.bad?'bad':'ok'}">${res.msg.map(escH).join('<br>')}</div>`:''}
+   <div class="vcard ${canCatch?'vleg':''}">${r.caught?`<h3 class="vh3" style="margin-top:0">You caught ${bs.n}!</h3><p style="margin:0">A new raid boss arrives on Monday. You can still attack to earn coins and damage rewards.</p>`:
+    canCatch?`<h3 class="vh3" style="margin-top:0">${bs.n} is weak &ndash; catch it!</h3><p style="margin:0 0 4px">Enter the raid and throw capsules from your BAG. Catch attempts left this week: <b>${Math.max(0,catchTries(r)-r.tries)}</b>.</p>`:
+    `<h3 class="vh3" style="margin-top:0">Fight the raid boss</h3><p style="margin:0 0 4px">Everyone attacks the same ${bs.n}. Its HP goes down as trainers fight it during the week. Below <b>${RAID_CATCH*100}% HP</b> it can be caught by trainers who helped.</p>`}
+    <p style="margin:6px 0 10px">Attacks left today: <b>${hitsLeft}</b> / ${RAID_HITS} &middot; your catch attempts: ${catchTries(r)} (1 + 1 per 600 damage)</p>
+    <button class="vbtn gold" data-act="raidGo" style="width:100%" ${(hitsLeft>0||canCatch&&r.tries<catchTries(r))&&alive&&left>0?'':'disabled'}>${canCatch&&!r.caught?'Enter the raid and catch it!':'Enter the raid'}</button>
+    ${alive?'':'<p class="vnote">All your creatures have fainted. Let them recover at the <a href="#rest">Rest House</a>.</p>'}<p class="vnote" style="margin:8px 0 0">Each move you use costs one attack. Your creatures keep their damage after the raid. Attacks reset at midnight.</p></div>
+   <div class="vcard"><h3 class="vh3" style="margin-top:0">Your damage: ${fmt(r.dmg)} <span class="vnote">(#${pos} of ${board.length})</span></h3>
+    <table class="vt">${RMS.map(([n,t],i)=>`<tr><td>${fmt(n)} damage</td><td>${t}</td><td class="n">${r.ms[i]?'<span class="vnote">claimed</span>':`<button class="vbtn sm" data-act="raidMs" data-i="${i}" ${r.dmg>=n?'':'disabled'}>Claim</button>`}</td></tr>`).join('')}</table>
+    <h3 class="vh3">Top raiders</h3><table class="vt">${board.slice(0,8).map((x,i)=>`<tr class="${x.me?'vme':''}"><td class="n">${i+1}</td><td>${escH(x.u)}${x.me?' (you)':''}</td><td class="n">${fmt(x.d)}</td></tr>`).join('')}${pos>8?`<tr class="vme"><td class="n">${pos}</td><td>${escH(G.name)} (you)</td><td class="n">${fmt(r.dmg)}</td></tr>`:''}</table></div></div></div>`};
+ACT.raidGo=async()=>{const r=RD(),left=raidLeft(r);if(busy||left<=0||!party.some(m=>m.hp>0))return;const canCatch=left/RAID_HP<=RAID_CATCH&&!r.caught&&r.tries<catchTries(r);
+  const turns=Math.max(canCatch?1:0,RAID_HITS-r.hits.n);if(turns<=0)return;busy=true;const bs=SP[r.sp];
+  const res=await runBattle({sp:r.sp,lv:RAID_BOSSLV,raid:{hp:left,max:RAID_HP,atk:r.atk,def:Math.round(r.def*.5),shiny:r.shiny,turns,mult:10}},'peak',`Raid Den · ${bs.n}`);
+  const X=B.raid||{used:0,dealt:0};r.hits.n=Math.min(RAID_HITS,r.hits.n+X.used);r.dmg+=X.dealt;const coins=Math.round(X.dealt/12);G.money+=coins;if(X.used)gainTXP(Math.ceil(X.used/5));G.stats.battles++;
+  const msg=[`You dealt ${fmt(X.dealt)} damage to ${bs.n} in ${X.used} attack${X.used===1?'':'s'}. +${fmt(coins)} coins.`];
+  if(res.r==='caught'){r.caught=1;const all=[...party,...G.box];const m=all.find(x=>x.raid);if(m){const n=mk(r.sp,bs.legend?45:40);n.shiny=r.shiny;Object.keys(m).forEach(k=>delete m[k]);Object.assign(m,n);m.st={atk:0,def:0}}
+    gainTXP(30);msg.unshift(`You caught ${bs.n}!`)}
+  else if(res.r==='lost')msg.push('Your team was defeated. Heal them at the Rest House before the next raid.');
+  if(raidLeft(r)/RAID_HP<=RAID_CATCH&&!r.caught)msg.push(`${bs.n} is weak enough to catch now!`);
+  UI.raidRes={msg,bad:res.r==='lost'};checkMedals();busy=false;saveAcc();render()};
+ACT.raidMs=d=>{const r=RD(),i=+d.i;if(r.ms[i]||r.dmg<RMS[i][0])return;r.ms[i]=1;RMS[i][2](r);sfx('lvl');toast('Raid reward: '+RMS[i][1]+'!','gold');saveAcc();render()};
 
 /* ---------- shell ---------- */
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;if(touch)document.body.classList.add('touch');
