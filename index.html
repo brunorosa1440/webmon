@@ -27,7 +27,7 @@ canvas.px{image-rendering:pixelated}
 .hp,.xp{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .hp i,.xp i{font-style:normal;font-size:17px;background:#2b3140;color:#ffd23f;padding:0 6px;border-radius:3px;line-height:22px}
 .bar{width:210px;height:16px;background:#4a5268;border:3px solid #2b3140;border-radius:4px}
-.fill{height:100%;width:100%;background:#48d873;box-shadow:inset 0 4px 0 #a8ffbe;transition:background .2s}
+.fill{height:100%;width:100%;background:#48d873;box-shadow:inset 0 4px 0 #a8ffbe;transform-origin:0 50%;will-change:transform;transition:background .25s}
 .fill.y{background:#f0c830;box-shadow:inset 0 4px 0 #fff2a0}.fill.r{background:#f0503c;box-shadow:inset 0 4px 0 #ffa898}
 .num{text-align:right;font-size:28px;line-height:34px;text-shadow:2px 2px 0 #d4cdb2}
 .xbar{flex:1;max-width:250px;height:10px;background:#4a5268;border:2px solid #2b3140}
@@ -60,7 +60,7 @@ canvas.px{image-rendering:pixelated}
 :root{color-scheme:light;--bg:#0f3438;--panel:#f6f3e6;--ink:#1f2d33;--teal:#1f6f73;--teal2:#2a8a8e;--mint:#e4f0e8;--mint2:#cfe4d8;--gold:#ffd23f;--line:#174a4e}
 body{margin:0;background:var(--bg);background-image:radial-gradient(circle at 12% 8%,rgba(127,220,208,.16),transparent 38%),radial-gradient(circle at 88% 70%,rgba(255,210,63,.07),transparent 40%),radial-gradient(rgba(255,255,255,.05) 1.5px,transparent 1.6px);background-size:auto,auto,22px 22px;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
 #battle{position:fixed;inset:0;z-index:60;background:#0a1d20;display:flex;flex-direction:column;align-items:center;overflow:auto;color:#e9eef5;font-family:Px,monospace;font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0}
-#battle .box .lv,#battle .box .num,#battle .slot .l,#battle .slot .hpn,#battle #minfo span{font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#battle #blist .cnt,#battle .box .lv,#battle .box .num,#battle .slot .l,#battle .slot .hpn,#battle #minfo span{font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 #battle .box .lv{font-size:26px}#battle .box .lv::first-letter{font-size:20px}#battle .box .num{font-size:24px}
 #bhead{font-size:20px;color:#9fd0cc;margin-top:10px;text-align:center}
 #vmain a:not(.vbtn),#vmbody a,.vtalk a{color:#1f6f73;font-weight:700}
@@ -720,12 +720,12 @@ const show=(id,on=true)=>$(id).classList.toggle('hide',!on);
 
 /* ---------- info boxes ---------- */
 function hpCls(v,m){const p=v/m.mhp;return p>.5?'':p>.2?'y':'r'}
-function setHP(w,m,v){const b=$(w==='e'?'eBox':'pBox'),f=b.querySelector('.fill');f.style.width=(Math.max(0,v)/m.mhp*100)+'%';f.className='fill '+hpCls(v,m);
+const HPC={};function setHP(w,m,v){const b=$(w==='e'?'eBox':'pBox'),c=HPC[w]||(HPC[w]={f:b.querySelector('.fill'),n:b.querySelector('.num')}),f=c.f;v=Math.max(0,v);f.style.transform='scaleX('+(v/m.mhp)+')';const k='fill '+hpCls(v,m);if(f.className!==k)f.className=k;const t=Math.ceil(v);if(c.t===w+t+'/'+m.mhp)return;c.t=w+t+'/'+m.mhp;v=t;
   if(w==='p')b.querySelector('.num').textContent=`${Math.max(0,v)}/ ${m.mhp}`}
 function setXP(m,e){const a=m.lv**3,b=(m.lv+1)**3;$('pBox').querySelector('.xfill').style.width=clamp((e-a)/(b-a),0,1)*100+'%'}
 function box(w,m){const b=$(w==='e'?'eBox':'pBox');b.querySelector('.nm').textContent=nm(m);b.querySelector('.lv').textContent='Lv'+m.lv;setHP(w,m,m.hp);if(w==='p')setXP(m,m.exp)}
 const boxOn=(w,on)=>$(w==='e'?'eBox':'pBox').classList.toggle('off',!on);
-async function anHP(m,from,to,w){const d=clamp(Math.abs(from-to)/m.mhp*1500,250,1500);await tween(d,p=>setHP(w,m,Math.round(from+(to-from)*p)))}
+async function anHP(m,from,to,w){const d=clamp(Math.abs(from-to)/m.mhp*1500,250,1500);await tween(d,p=>setHP(w,m,from+(to-from)*(p<.5?2*p*p:1-(-2*p+2)**2/2)));setHP(w,m,to)}
 
 /* ---------- battle ---------- */
 let B=null;
