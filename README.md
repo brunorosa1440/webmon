@@ -12,6 +12,8 @@ A browser-based creature-collecting game: register as a trainer, receive a start
 - `src/evo_species.js` – built-in evolved forms for the starters.
 - `src/restevo.js` – evolution scenes and the timed Rest House.
 - `src/boxes.js` – storage boxes (20 slots each, buy more, rename).
+- `src/status.js` – status conditions (burn, poison, sleep, paralysis), shared EXP and shiny sprites.
+- `src/eggs.js` – eggs, hatching and the Daycare.
 - `src/editor.js` – creator mode (species, sprites, moves) and shared-database sync.
 - `build.py` – assembles everything into `build/assembled.html` and `index.html`.
 

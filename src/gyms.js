@@ -1,19 +1,19 @@
 /* ================= GYMS + LEAGUE ================= */
 const GYMS=[
- {id:'g1',t:'normal',n:'Bram',badge:'Hearth',lv:2,look:8,team:[['fluffin',7],['fluffin',9]],quote:'Simple and steady... and still you beat me. Well earned!'},
- {id:'g2',t:'grass',n:'Fern',badge:'Sprout',lv:3,look:7,team:[['mossling',10],['mossling',11],['mossling',13]],quote:'You grew stronger right before my eyes.'},
- {id:'g3',t:'water',n:'Marin',badge:'Tide',lv:5,look:4,team:[['coralisk',13],['dropple',14],['coralisk',15]],quote:'The tide turned in your favor today.'},
- {id:'g4',t:'electric',n:'Volta',badge:'Spark',lv:7,look:3,team:[['buzzlet',15],['sparkern',16],['buzzlet',17],['sparkern',18]],quote:'Shocking! I did not see that coming.'},
- {id:'g5',t:'wind',n:'Skye',badge:'Gale',lv:9,look:1,team:[['gustling',18],['puffnimbus',19],['gustling',20],['puffnimbus',21]],quote:'You flew past every gust I threw at you.'},
- {id:'g6',t:'shadow',n:'Nox',badge:'Dusk',lv:11,look:9,team:[['gloomcap',21],['shadeling',22],['gloomcap',23],['shadeling',24]],quote:'Even the darkness could not hide from you.'},
- {id:'g7',t:'rock',n:'Petra',badge:'Crag',lv:13,look:0,team:[['bouldo',24],['quartzling',25],['bouldo',26],['quartzling',27]],quote:'You cracked my defense wide open.'},
- {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',27],['pyrolynx',28],['cindermole',29],['pyrolynx',30],['cindermole',31]],quote:'That fire in you is the real thing. Go to the Summit!'}];
+ {id:'g1',t:'normal',n:'Bram',badge:'Hearth',lv:2,look:8,team:[['fluffin',6],['fluffin',8]],quote:'Simple and steady... and still you beat me. Well earned!'},
+ {id:'g2',t:'grass',n:'Fern',badge:'Sprout',lv:3,look:7,team:[['mossling',9],['mossling',10],['mossling',11]],quote:'You grew stronger right before my eyes.'},
+ {id:'g3',t:'water',n:'Marin',badge:'Tide',lv:5,look:4,team:[['coralisk',12],['dropple',13],['coralisk',14]],quote:'The tide turned in your favor today.'},
+ {id:'g4',t:'electric',n:'Volta',badge:'Spark',lv:7,look:3,team:[['buzzlet',14],['sparkern',15],['buzzlet',16],['sparkern',17]],quote:'Shocking! I did not see that coming.'},
+ {id:'g5',t:'wind',n:'Skye',badge:'Gale',lv:9,look:1,team:[['gustling',17],['puffnimbus',18],['gustling',19],['puffnimbus',20]],quote:'You flew past every gust I threw at you.'},
+ {id:'g6',t:'shadow',n:'Nox',badge:'Dusk',lv:11,look:9,team:[['gloomcap',19],['shadeling',20],['gloomcap',21],['shadeling',22]],quote:'Even the darkness could not hide from you.'},
+ {id:'g7',t:'rock',n:'Petra',badge:'Crag',lv:13,look:0,team:[['bouldo',21],['quartzling',22],['bouldo',23],['quartzling',24]],quote:'You cracked my defense wide open.'},
+ {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',23],['pyrolynx',24],['cindermole',25],['pyrolynx',26],['cindermole',27]],quote:'That fire in you is the real thing. Go to the Summit!'}];
 const LEAGUE={lv:17,members:[
- {cls:'Elite Four',n:'Aurelio',look:8,team:[['bouldo',33],['quartzling',34],['sparkern',34],['cindermole',35]],quote:'Solid work. The next room will not be so kind.'},
- {cls:'Elite Four',n:'Mirela',look:5,team:[['coralisk',34],['dropple',35],['puffnimbus',35],['gustling',36]],quote:'Calm waters, strong currents... you handled both.'},
- {cls:'Elite Four',n:'Corvin',look:9,team:[['shadeling',35],['gloomcap',36],['shadeling',36],['gloomcap',37]],quote:'You walked through the dark without fear.'},
- {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',36],['sparkern',37],['pyrolynx',37],['thornback',38]],quote:'Only the Champion stands between you and glory.'},
- {cls:'Champion',n:'Rhea',look:2,team:[['gustling',38],['quartzling',39],['cascadrop',39],['cindermole',40],['sparkern',40],['gloomcap',41]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
+ {cls:'Elite Four',n:'Aurelio',look:8,team:[['bouldo',28],['quartzling',29],['sparkern',29],['cindermole',30]],quote:'Solid work. The next room will not be so kind.'},
+ {cls:'Elite Four',n:'Mirela',look:5,team:[['coralisk',29],['cascadrop',30],['puffnimbus',30],['gustling',31]],quote:'Calm waters, strong currents... you handled both.'},
+ {cls:'Elite Four',n:'Corvin',look:9,team:[['shadeling',30],['gloomcap',31],['shadeling',31],['gloomcap',32]],quote:'You walked through the dark without fear.'},
+ {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',31],['sparkern',32],['pyrolynx',32],['thornback',33]],quote:'Only the Champion stands between you and glory.'},
+ {cls:'Champion',n:'Rhea',look:2,team:[['gustling',32],['quartzling',33],['cascadrop',33],['cindermole',34],['sparkern',34],['gloomcap',35]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
 const GKIND={normal:'meadow',grass:'meadow',water:'shore',electric:'peak',wind:'peak',shadow:'woods',rock:'cave',fire:'cave'};
 const BADGE={};GYMS.forEach((g,i)=>{const c=TYPES[g.t][1],d=shade(c,-.45),l=shade(c,.45);
   BADGE[g.id]=pix(16,[c,d,l,'#ffd23f','#ffffff'],h=>{const sh=[()=>h.e(8,8,6,6,c),()=>h.e(8,8,6,4,c,-.7),()=>h.p([[8,1],[13,10],[8,15],[3,10]],c),()=>h.p([[9,1],[3,9],[8,9],[6,15],[13,6],[8,6]],c),

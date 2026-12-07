@@ -275,6 +275,8 @@ table.vt{width:100%;border-collapse:collapse;font-size:14px}
 .vlockst{background:#f2f4f2;border-style:dashed}
 .wbob{animation:wbob .7s steps(2) infinite}@keyframes wbob{50%{transform:translateY(-3px)}}
 .vskill{display:inline-flex;align-items:center;gap:3px;background:#e8eef8;color:#2a3a6a;border-radius:6px;padding:1px 7px 1px 3px;font-size:12px;font-weight:700;white-space:nowrap}.vskill img{width:16px;height:16px}
+#battle .stt{font:800 16px/22px 'Trebuchet MS',Verdana,sans-serif;color:#fff;border-radius:4px;padding:0 6px;margin-left:auto;margin-right:10px;align-self:center}
+.vegg img{width:80px!important;height:80px!important}.vegg.ready{background:#fff8e0;border-color:#e8c860}
 @media (max-width:760px){
   #vwrap{grid-template-columns:minmax(0,1fr)}
   #vside{border-right:0;border-bottom:2px solid var(--mint2);display:flex;overflow-x:auto;gap:4px;padding:8px}
@@ -638,7 +640,7 @@ function plat(rx,ry,cs){const c=mkc(rx*2+4,ry*2+6),g=c.getContext('2d'),cx=rx+2,
 /* ---------- scene + render ---------- */
 const S={bg:null,ep:null,pp:null,ex:0,px:0,enemy:null,player:null,trainer:null,balls:[],parts:[],flash:0,flashC:'#fff',dark:0,stripes:null,black:1,shake:0,bolt:0};
 const EP={x:176,y:60},PPOS={x:62,y:104};
-function vis(m,side){const s=SPR[m.sp],fl=SP[m.sp].float?-7:0;
+function vis(m,side){const s=sprOf(m),fl=SP[m.sp].float?-7:0;
   return side==='e'?{side,spr:s.f,wspr:s.wf,x:EP.x-32,y:EP.y-59+fl,scale:1,vis:true,dy:0,ox:0}:{side,spr:s.b,wspr:s.wb,x:PPOS.x-32,y:PPOS.y-59+fl,scale:1,vis:true,dy:0,ox:0}}
 function drawMon(m,t){if(!m||!m.vis||m.scale<=0)return;if(m.blink&&Math.floor(t/70)%2)return;
   const w=64*m.scale,bx=m.x+(m.side==='e'?S.ex:S.px)+m.ox,cx=bx+32,cy=m.y+32,dy=m.dy+(m.bob?(Math.floor(t/260)%2):0);
@@ -703,7 +705,7 @@ function stopMusic(){clearInterval(timer);timer=null}
 /* ---------- creatures ---------- */
 const stg=s=>s>=0?(2+s)/2:2/(2-s);
 function calc(m){const s=SP[m.sp],L=m.lv,st=(b,iv)=>Math.floor((2*b+iv)*L/100)+5;m.mhp=Math.floor((2*s.b[0]+m.iv[0])*L/100)+L+10;m.atk=st(s.b[1],m.iv[1]);m.def=st(s.b[2],m.iv[2]);m.spd=st(s.b[3],m.iv[3]);if(m.nat){const k=m.nat==='hp'?'mhp':m.nat;m[k]=Math.floor(m[k]*1.1)}}
-function mk(sp,lv){const m={sp,lv,nat:NATS[rnd(NATS.length)],exp:lv**3,iv:[0,0,0,0].map(()=>rnd(32)),moves:[],st:{atk:0,def:0}};calc(m);m.hp=m.mhp;
+function mk(sp,lv){const m={sp,lv,shiny:Math.random()<1/256,nat:NATS[rnd(NATS.length)],exp:lv**3,iv:[0,0,0,0].map(()=>rnd(32)),moves:[],st:{atk:0,def:0}};calc(m);m.hp=m.mhp;
   SP[sp].learn.filter(x=>x[0]<=lv).map(x=>x[1]).slice(-4).forEach(id=>m.moves.push({id,pp:MV[id].pp}));return m}
 const nm=m=>SP[m.sp].n;
 
@@ -742,7 +744,7 @@ function hpCls(v,m){const p=v/m.mhp;return p>.5?'':p>.2?'y':'r'}
 const HPC={};function setHP(w,m,v){const b=$(w==='e'?'eBox':'pBox'),c=HPC[w]||(HPC[w]={f:b.querySelector('.fill'),n:b.querySelector('.num')}),f=c.f;v=Math.max(0,v);f.style.transform='scaleX('+(v/m.mhp)+')';const k='fill '+hpCls(v,m);if(f.className!==k)f.className=k;const t=Math.ceil(v);if(c.t===w+t+'/'+m.mhp)return;c.t=w+t+'/'+m.mhp;v=t;
   if(w==='p')b.querySelector('.num').textContent=`${Math.max(0,v)}/ ${m.mhp}`}
 function setXP(m,e){const a=m.lv**3,b=(m.lv+1)**3;$('pBox').querySelector('.xfill').style.width=clamp((e-a)/(b-a),0,1)*100+'%'}
-function box(w,m){const b=$(w==='e'?'eBox':'pBox');b.querySelector('.nm').textContent=nm(m);b.querySelector('.lv').textContent='Lv'+m.lv;setHP(w,m,m.hp);if(w==='p')setXP(m,m.exp)}
+function box(w,m){const b=$(w==='e'?'eBox':'pBox');b.querySelector('.nm').textContent=(m.shiny?'★ ':'')+nm(m);stTag(w,m);b.querySelector('.lv').textContent='Lv'+m.lv;setHP(w,m,m.hp);if(w==='p')setXP(m,m.exp)}
 const boxOn=(w,on)=>$(w==='e'?'eBox':'pBox').classList.toggle('off',!on);
 async function anHP(m,from,to,w){const d=clamp(Math.abs(from-to)/m.mhp*1500,250,1500);await tween(d,p=>setHP(w,m,from+(to-from)*(p<.5?2*p*p:1-(-2*p+2)**2/2)));setHP(w,m,to)}
 
@@ -761,7 +763,7 @@ async function startBattle(spec,kind){
   S.mode='battle';show('bottom');S.stripes=1;S.black=0;S.ex=-240;S.px=240;S.enemy=T?null:vis(w,'e');S.foeTr=T?{img:trF(T.look),x:EP.x-32,y:EP.y-62}:null;S.bars=!!T;S.player=null;S.trainer={f:0,x:PPOS.x-30,y:56};S.balls=[];S.parts=[];S.dark=0;
   await tween(450,p=>S.stripes=1-p);S.stripes=null;
   await tween(1300,p=>{const e=1-(1-p)*(1-p);S.ex=-240*(1-e);S.px=240*(1-e)});
-  if(T)await foeIntro(T,w);else{cry(sp);box('e',w);boxOn('e',true);
+  if(T)await foeIntro(T,w);else{cry(sp);box('e',w);boxOn('e',true);if(w.shiny)await shinySparkle();
   await say(`A wild ${nm(w)} appeared!`)}
   await sendOut(lead,true);
   await loop();
@@ -804,25 +806,26 @@ async function moveMenu(me){
   if(i<0)return null;B.lastMove=i;
   if(me.moves[i].pp<=0){await say('There is no PP left for this move!');return null}
   return me.moves[i].id}
-function enemyMove(){const w=B.wild,ok=w.moves.filter(s=>s.pp>0);if(!ok.length)return 'flail';if(B.trainer&&B.trainer.smart&&Math.random()<.75){const me=party[B.pi];let best=null,bv=-1;for(const s of ok){const mv=MV[s.id];const v=mv.p?mv.p*eff(mv.t,SP[me.sp].t)*(mv.t===SP[w.sp].t?1.5:1)*(mv.a||100)/100:(w.st.atk>-1&&me.st.atk>-2?25:5);if(v>bv){bv=v;best=s.id}}return best}return ok[rnd(ok.length)].id}
+function enemyMove(){const w=B.wild,ok=w.moves.filter(s=>s.pp>0);if(!ok.length)return 'flail';if(B.trainer&&B.trainer.smart&&Math.random()<.75){const me=party[B.pi];let best=null,bv=-1;for(const s of ok){const mv=MV[s.id];const v=(!mv.p&&mv.st&&me.status)?0:mv.p?mv.p*eff(mv.t,SP[me.sp].t)*(mv.t===SP[w.sp].t?1.5:1)*(mv.a||100)/100:(w.st.atk>-1&&me.st.atk>-2?25:5);if(v>bv){bv=v;best=s.id}}return best}return ok[rnd(ok.length)].id}
 async function turn(a){
   const me=party[B.pi],w=B.wild;
   if(a.k==='move'){
-    const pf=me.spd===w.spd?Math.random()<.5:me.spd>w.spd;
+    const sa=effSpd(me),sb=effSpd(w),pf=sa===sb?Math.random()<.5:sa>sb;
     const seq=pf?[[me,w,a.id,true],[w,null,null,false]]:[[w,null,null,false],[me,w,a.id,true]];
     for(const [u,,id,isP] of seq){const user=isP?party[B.pi]:B.wild;if(user.hp<=0)continue;
       await useMove(user,isP?B.wild:party[B.pi],id||enemyMove(),isP);const r=await checkFaint();if(r)return r}
-    return null}
+    return await endTurn()}
   if(a.k==='item'){const it=ITEM[a.id];
     if(it.k==='ball'){const r=await throwBall(a.id);if(r)return r}
-    else{bag[a.id]--;const m=party[a.t],f=m.hp;m.hp=it.k==='revive'?Math.floor(m.mhp/2):Math.min(m.mhp,m.hp+it.v);sfx('heal');if(a.t===B.pi)await anHP(m,f,m.hp,'p');await say(`You used a ${it.n}. ${nm(m)} recovered ${m.hp-f} HP!`)}}
+    else if(it.k==='cure'){bag[a.id]--;const m=party[a.t];m.status=null;m.sleep=0;if(a.t===B.pi)stTag('p',m);sfx('heal');await say(`You used a ${it.n}. ${nm(m)} is cured!`)}
+    else{bag[a.id]--;const m=party[a.t],f=m.hp;if(it.k==='revive'){m.status=null;m.sleep=0}m.hp=it.k==='revive'?Math.floor(m.mhp/2):Math.min(m.mhp,m.hp+it.v);sfx('heal');if(a.t===B.pi)await anHP(m,f,m.hp,'p');await say(`You used a ${it.n}. ${nm(m)} recovered ${m.hp-f} HP!`)}}
   if(a.k==='switch'){await recall();await sendOut(a.i,false)}
-  await useMove(B.wild,party[B.pi],enemyMove(),false);return await checkFaint()}
+  await useMove(B.wild,party[B.pi],enemyMove(),false);{const r=await checkFaint();if(r)return r}return await endTurn()}
 async function useMove(u,tg,id,isP){
-  const mv=MV[id],slot=u.moves.find(s=>s.id===id);if(slot&&slot.pp>0)slot.pp--;
-  const un=pLabel(u),tn=pLabel(tg);
+  const mv=MV[id],slot=u.moves.find(s=>s.id===id),un=pLabel(u),tn=pLabel(tg);if(!(await canAct(u,un)))return;if(slot&&slot.pp>0)slot.pp--;
   await say(`${un} used ${mv.n}!`,'none');await sleep(250);
   if(mv.a&&Math.random()*100>=mv.a){await say(`${un}'s attack missed!`,'auto');return}
+  if(!mv.p&&mv.st){await inflict(tg,mv.st,tn,!isP,true);return}
   if(mv.fx==='atk-1'||mv.fx==='def+1'){
     const up=mv.fx==='def+1',who=up?u:tg,wn=up?un:tn,key=up?'def':'atk',nmk=up?'Defense':'Attack';
     const c=(who===B.wild)?{x:EP.x,y:EP.y-26}:{x:PPOS.x,y:PPOS.y-26};
@@ -831,7 +834,7 @@ async function useMove(u,tg,id,isP){
     await sleep(700);who.st[key]+=up?1:-1;await say(`${wn}'s ${nmk} ${up?'rose':'fell'}!`,'auto');return}
   const e=eff(mv.t,SP[tg.sp].t);
   if(e===0){await say(`It doesn't affect ${lower(tn)}...`,'auto');return}
-  const A=u.atk*stg(u.st.atk),D=tg.def*stg(tg.st.def);
+  const A=u.atk*stg(u.st.atk)*(u.status==='brn'?.5:1),D=tg.def*stg(tg.st.def);
   let d=Math.floor(Math.floor(Math.floor(2*u.lv/5+2)*mv.p*A/D)/50)+2;const crit=Math.random()<1/16;if(crit)d*=2;
   if(mv.t===SP[u.sp].t)d=Math.floor(d*1.5);d=Math.floor(d*e);d=Math.max(1,Math.floor(d*(85+rnd(16))/100));
   await fx(isP,mv.t);sfx(e>1?'super':e<1?'weak':'hit');
@@ -839,6 +842,7 @@ async function useMove(u,tg,id,isP){
   const f=tg.hp;tg.hp=Math.max(0,tg.hp-d);await anHP(tg,f,tg.hp,isP?'e':'p');
   if(crit)await say('A critical hit!','auto');
   if(e>1)await say("It's super effective!",'auto');else if(e<1)await say("It's not very effective...",'auto');
+  if(mv.st&&mv.sc&&tg.hp>0&&Math.random()*100<mv.sc)await inflict(tg,mv.st,tn,!isP,false);
   if(mv.fx==='drain'&&u.hp<u.mhp){const h=Math.max(1,Math.floor((f-tg.hp)/2)),g=u.hp;u.hp=Math.min(u.mhp,u.hp+h);await anHP(u,g,u.hp,isP?'p':'e');await say(`${tn} had its energy drained!`,'auto')}}
 async function fx(isP,t){
   const uv=isP?S.player:S.enemy,dir=isP?1:-1;
@@ -860,7 +864,7 @@ async function checkFaint(){
 async function enemyFaint(){
   const w=B.wild,v=S.enemy;cry(w.sp,true);await sleep(250);sfx('faint');v.clip=EP.y+4;await tween(380,p=>v.dy=70*p);S.enemy=null;boxOn('e',false);
   await say(`${pLabel(w)} fainted!`);const more=B.trainer&&B.fi<B.foes.length-1;if(!more){stopMusic();music('win')}
-  const me=party[B.pi];await giveExp(me,Math.max(1,Math.floor(SP[w.sp].xp*w.lv/7*(B.trainer?1.5:1))));
+  const me=party[B.pi];{const g0=Math.max(1,Math.floor(SP[w.sp].xp*w.lv/7*(B.trainer?1.5:1)));await giveExp(me,g0);await shareExp(me,g0)}
   if(more){B.fi++;B.wild=B.foes[B.fi];await say(`${B.trainer.cls} ${B.trainer.n} is about to send out ${nm(B.wild)}.`);await foeSend(B.wild);save();return 'cont'}
   B.result='win';if(B.trainer)await foeWin(B.trainer);else{B.coins=w.lv*12+rnd(20);G.money+=B.coins;sfx('ok');await say(`You picked up ${B.coins} coins!`)}
   save();return 'end'}
@@ -896,14 +900,14 @@ async function throwBall(id){
   await tween(620,p=>{b.x=30+(tx-30)*p;b.y=112+(ty-112)*p-Math.sin(p*Math.PI)*52;b.rot=p*14});
   sfx('pop');burst(tx,ty,['#ffffff','#ffd23f'],16,80);S.enemy.white=true;await tween(320,p=>S.enemy.scale=1-p);S.enemy.vis=false;b.rot=0;
   await tween(320,p=>b.y=ty+(EP.y-4-ty)*p*p);sfx('shake');await tween(160,p=>b.y=EP.y-4-7*Math.sin(p*Math.PI));
-  const a=Math.floor(((3*w.mhp-2*w.hp)*SP[w.sp].cr*it.m)/(3*w.mhp));let n=0,caught=false;
+  const a=Math.floor(((3*w.mhp-2*w.hp)*SP[w.sp].cr*it.m*(w.status==='slp'?2:w.status?1.5:1))/(3*w.mhp));let n=0,caught=false;
   if(a>=255){caught=true;n=3}else{const bb=Math.floor(1048560/Math.sqrt(Math.sqrt(16711680/Math.max(1,a))));while(n<4&&rnd(65536)<bb)n++;caught=n===4;n=Math.min(n,3)}
   for(let i=0;i<n;i++){await sleep(480);sfx('shake');await tween(340,p=>b.rot=Math.sin(p*Math.PI*2)*.55);b.rot=0}
   await sleep(450);
   if(caught){sfx('click');for(let i=0;i<10;i++)P({x:b.x,y:b.y,vx:(rnd(2)?1:-1)*(20+rnd(30)),vy:-(30+rnd(40)),g:120,c:i%2?'#ffd23f':'#ffffff',s:2,life:600});
     b.a=.75;stopMusic();setTimeout(()=>{audio();SFX.catch()},200);await sleep(900);
     await say(`Gotcha! ${nm(w)} was caught!`);
-    w.st={atk:0,def:0};B.result='caught';G.caught[w.sp]=1;G.seen[w.sp]=1;G.stats.catches++;
+    w.st={atk:0,def:0};B.result='caught';G.caught[w.sp]=1;if(w.shiny){G.shinyDex=G.shinyDex||{};G.shinyDex[w.sp]=1}G.seen[w.sp]=1;G.stats.catches++;
     if(party.length<6){party.push(w);await say(`${nm(w)} joined your party!`)}else{storeMon(w,true);await say(`Your party is full. ${nm(w)} was sent to ${G.boxes[w.bx].n}.`)}
     S.balls=[];boxOn('e',false);save();return 'end'}
   sfx('pop');S.balls=[];burst(tx,ty,['#ffffff'],10,60);S.enemy.vis=true;await tween(260,p=>S.enemy.scale=p);S.enemy.white=false;
@@ -923,7 +927,7 @@ async function partyScreen(mode,itemId){
     slots.textContent='';msg.textContent=base;
     const items=party.map((m,i)=>{const d=document.createElement('div');d.className='slot '+(i===0?'lead':'small')+(m.hp<=0?' fnt':'');if(i>0)d.style.top=(12+(i-1)*72)+'px';
       const c=mkc(32,32);c.getContext('2d').drawImage(SPR[m.sp].i,0,0);d.appendChild(c);
-      const inf=document.createElement('div');inf.className='info';inf.innerHTML=`<div class="n"></div><div class="l">Lv${m.lv}${m.hp<=0?' &middot; FNT':''}</div>`;inf.querySelector('.n').textContent=nm(m);d.appendChild(inf);
+      const inf=document.createElement('div');inf.className='info';inf.innerHTML=`<div class="n"></div><div class="l">Lv${m.lv}${m.hp<=0?' &middot; FNT':m.status?' &middot; '+STN[m.status][0]:''}</div>`;inf.querySelector('.n').textContent=nm(m);d.appendChild(inf);
       const hp=document.createElement('div');hp.className='hpw';hp.innerHTML=`<div class="bar"><div class="fill ${hpCls(m.hp,m)}" style="width:${m.hp/m.mhp*100}%"></div></div><div class="hpn">${m.hp}/ ${m.mhp}</div>`;d.appendChild(hp);
       return{node:d}});
     for(let i=party.length;i<6;i++){const d=document.createElement('div');d.className='slot small empty';d.style.top=(12+(i-1)*72)+'px';slots.appendChild(d)}
@@ -937,7 +941,7 @@ async function partyScreen(mode,itemId){
       if(m.hp<=0){sfx('err');msg.textContent=`${nm(m)} has no energy left to battle!`;await sleep(1100);continue}
       if(i===B.pi&&mode==='battle'){sfx('err');msg.textContent=`${nm(m)} is already in battle!`;await sleep(1100);continue}
       show('party',false);return i}
-    if(mode==='item'){const it=ITEM[itemId];if(it.k==='revive'?m.hp>0:(m.hp<=0||m.hp>=m.mhp)){sfx('err');msg.textContent="It won't have any effect.";await sleep(1100);continue}show('party',false);return i}
+    if(mode==='item'){const it=ITEM[itemId];if(it.k==='cure'?!(m.status&&m.hp>0):it.k==='revive'?m.hp>0:(m.hp<=0||m.hp>=m.mhp)){sfx('err');msg.textContent="It won't have any effect.";await sleep(1100);continue}show('party',false);return i}
     if(mode==='field'){if(i===0){msg.textContent=`${nm(m)} is already leading the party.`;await sleep(900);continue}
       party.splice(i,1);party.unshift(m);sfx('ok');save();msg.textContent=`${nm(m)} now leads the party!`;await sleep(800)}}}
 
@@ -1047,7 +1051,7 @@ const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const fmt=n=>Number(n).toLocaleString('en-US');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayNo=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5)};
-const need=L=>25+L*20;
+const need=L=>20+L*15;
 const chip=t=>`<span class="vchip vpx" style="background:${TYPES[t][1]}">${TYPES[t][0]}</span>`;
 const hpb=m=>`<div class="vbar"><i class="${hpCls(m.hp,m)}" style="width:${Math.max(0,m.hp)/m.mhp*100}%"></i></div>`;
 const xpPct=m=>clamp((m.exp-m.lv**3)/((m.lv+1)**3-m.lv**3),0,1)*100;
@@ -1108,13 +1112,13 @@ PAGES.news=()=>{const d=new Date(G.created).toLocaleDateString('en-GB',{day:'2-d
    post(d,'Fresh stock every day','At the Item Shop',`<p>The <a href="#shop">Item Shop</a> picks a new <b>Daily Offer</b> at midnight with 30% off. Don't forget to visit my Lab once a day too: I always have a small gift for hard-working trainers.</p>`,durl('bagart',BAGART[1]))};
 
 function monCard(m,i,where){const fnt=m.hp<=0;
-  return`<div><button class="vmon ${fnt?'fnt':''}" data-act="mon" data-w="${where}" data-i="${i}"><img class="px" src="${imF(m.sp)}" alt=""><div class="nm">${nm(m)}</div><div class="meta">Lv ${m.lv} &middot; HP ${m.hp}/${m.mhp}</div>${hpb(m)}<div class="vbar xp"><i style="width:${xpPct(m)}%"></i></div></button>
+  return`<div><button class="vmon ${fnt?'fnt':''}" data-act="mon" data-w="${where}" data-i="${i}"><img class="px" src="${imFm(m)}" alt=""><div class="nm">${nm(m)}</div><div class="meta">${m.shiny?'\u2605 ':''}Lv ${m.lv} &middot; HP ${m.hp}/${m.mhp}${m.status&&m.hp>0?' &middot; <b style="color:'+STN[m.status][1]+'">'+STN[m.status][0]+'</b>':''}</div>${hpb(m)}<div class="vbar xp"><i style="width:${xpPct(m)}%"></i></div></button>
    ${where==='party'?`<div class="vctl"><button class="vbtn ghost sm" data-act="pmove" data-i="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Move left">&larr;</button><button class="vbtn ghost sm" data-act="pmove" data-i="${i}" data-d="1" ${i===party.length-1?'disabled':''} aria-label="Move right">&rarr;</button></div>`:''}</div>`}
 PAGES.party=()=>head('Your Party','Up to six creatures travel with you')+(party.length?`<div class="vgrid">${party.map((m,i)=>monCard(m,i,'party')).join('')}${Array.from({length:6-party.length},()=>'<div class="vempty">Empty slot</div>').join('')}</div><p class="vnote" style="margin-top:12px">The first healthy creature in your party leads every battle. Use the arrows to change the order, or tap a creature for details.</p>`:`<div class="vcard">You don't have any creatures yet. Visit the <a href="#lab">Professor's Lab</a> to meet your partner.</div>`);
 PAGES.boxes=()=>head('Storage Box','Creatures waiting at home')+(G.box.length?`<div class="vgrid">${G.box.map((m,i)=>monCard(m,i,'box')).join('')}</div>`:`<div class="vcard">Your storage box is empty. When your party is full, newly caught creatures are sent here.</div>`)+`<p class="vnote">${G.box.length} creature${G.box.length===1?'':'s'} in storage &middot; party ${party.length}/6</p>`;
 function monModal(where,i){const arr=where==='party'?party:G.box,m=arr[i];if(!m)return;UI.open={where,i};const s=SP[m.sp];
   const st=[['HP',m.mhp],['Attack',m.atk],['Defense',m.def],['Speed',m.spd]],mx=Math.max(80,...st.map(x=>x[1]));
-  modal(`<div class="vmhead"><img class="px" src="${imF(m.sp)}" alt=""><div><h2 class="vpx" style="margin:0;font-size:32px;color:var(--line)">${nm(m)}</h2><div class="vrow">${chip(s.t)}<b>Lv ${m.lv}</b><span>${NATN[m.nat]} nature (${NATD[m.nat]})</span></div>
+  modal(`<div class="vmhead"><img class="px" src="${imFm(m)}" alt=""><div><h2 class="vpx" style="margin:0;font-size:32px;color:var(--line)">${m.shiny?'<span title="Shiny" style="color:#c89a00">\u2605</span> ':''}${nm(m)}</h2><div class="vrow">${chip(s.t)}<b>Lv ${m.lv}</b><span>${NATN[m.nat]} nature (${NATD[m.nat]})</span></div>
    <div style="margin-top:8px;font-size:13px">HP ${m.hp}/${m.mhp}</div>${hpb(m)}<div style="margin-top:6px;font-size:13px">EXP ${fmt(m.exp)} &middot; next level at ${fmt((m.lv+1)**3)}</div><div class="vbar xp"><i style="width:${xpPct(m)}%"></i></div></div></div>
    <div class="vstat">${st.map(([l,v])=>`<span>${l}</span><span class="n">${v}</span><div class="vbar"><i style="width:${v/mx*100}%"></i></div>`).join('')}</div>
    <table class="vt"><tr><th>Move</th><th>Type</th><th class="n">Power</th><th class="n">PP</th></tr>${m.moves.map(x=>{const mv=MV[x.id];return`<tr><td>${mv.n}</td><td>${chip(mv.t)}</td><td class="n">${mv.p||'&ndash;'}</td><td class="n">${x.pp}/${mv.pp}</td></tr>`}).join('')}</table>
@@ -1126,7 +1130,7 @@ PAGES.bag=()=>{const t=UI.tab.bag||'med',T=bagTabs.find(x=>x.k===t);const ids=T.
   return head('Item Bag','Everything you carry')+`<div class="vtabs2">${bagTabs.map(x=>`<button class="${x.k===t?'on':''}" data-act="tab" data-p="bag" data-t="${x.k}">${x.n}</button>`).join('')}</div><div class="vtabbody">`+
   (ids.length?`<table class="vt"><tr><th></th><th>Name</th><th>Description</th><th class="n hm">Stock</th><th></th></tr>${ids.map(id=>`<tr><td><img class="px" src="${durl('it'+id,ICON[id])}" alt=""></td><td><b>${ITEM[id].n}</b></td><td>${ITEM[id].d}</td><td class="n">${bag[id]}</td><td class="n">${t==='med'?`<button class="vbtn sm" data-act="useItem" data-id="${id}">Use</button>`:'<span class="vnote">Use in battle</span>'}</td></tr>`).join('')}</table>`:`<p>You don't have any ${T.n.toLowerCase()}. The <a href="#shop">Item Shop</a> has plenty.</p>`)+`</div>`};
 function useModal(id){const it=ITEM[id];modal(`<h2 class="vpx" style="margin:0 0 10px;color:var(--line)">Use ${it.n} on&hellip;</h2><table class="vt">${party.map((m,i)=>{const ok=it.k==='revive'?m.hp<=0:(m.hp>0&&m.hp<m.mhp);
-  return`<tr><td><img class="px" src="${imI(m.sp)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}<br><span class="vnote">HP ${m.hp}/${m.mhp}</span></td><td style="width:35%">${hpb(m)}</td><td class="n"><button class="vbtn sm" data-act="useOn" data-id="${id}" data-i="${i}" ${ok?'':'disabled'}>Use</button></td></tr>`}).join('')}</table>`)}
+  return`<tr><td><img class="px" src="${imIm(m)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}<br><span class="vnote">HP ${m.hp}/${m.mhp}</span></td><td style="width:35%">${hpb(m)}</td><td class="n"><button class="vbtn sm" data-act="useOn" data-id="${id}" data-i="${i}" ${ok?'':'disabled'}>Use</button></td></tr>`}).join('')}</table>`)}
 
 function dailyOffer(){const ids=['cap','sup','pot','spot','revive'],id=ids[dayNo()%ids.length];return{id,price:Math.floor(PRICES[id]*.7),left:3-((G.daily&&G.daily.d===today())?G.daily.n:0)}}
 PAGES.shop=()=>{const t=UI.tab.shop||'daily';const D=dailyOffer();
@@ -1147,7 +1151,7 @@ PAGES.lab=()=>{
    <div class="vcard" style="margin-top:16px"><h2 class="vpx">Daily gift</h2><p>Hard-working trainers deserve a little help. Come back every day for 2 Capsules, 1 Potion and 100 coins.</p><button class="vbtn gold" data-act="gift" ${got?'disabled':''}>${got?'Already claimed today':'Claim today\'s gift'}</button></div>
    <div class="vcard"><h2 class="vpx">Research progress</h2><p>Caught <b>${cnt(G.caught)}</b> of ${DEX.length} species &middot; seen <b>${cnt(G.seen)}</b>. <a href="#catalog">Open your catalog</a>.</p></div>`};
 
-PAGES.rest=()=>head('Rest House','A warm bed and a hot meal')+`<div class="vcard"><p>Tired creatures can rest here for free. Their HP and PP are fully restored.</p>${party.length?`<table class="vt">${party.map(m=>`<tr><td><img class="px" src="${imI(m.sp)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}</td><td style="width:40%">${hpb(m)}</td><td class="n">${m.hp}/${m.mhp}</td></tr>`).join('')}</table><div style="margin-top:12px"><button class="vbtn" data-act="rest">Rest your party</button></div>`:'<p>You have no creatures yet.</p>'}</div>`;
+PAGES.rest=()=>head('Rest House','A warm bed and a hot meal')+`<div class="vcard"><p>Tired creatures can rest here for free. Their HP and PP are fully restored.</p>${party.length?`<table class="vt">${party.map(m=>`<tr><td><img class="px" src="${imIm(m)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}</td><td style="width:40%">${hpb(m)}</td><td class="n">${m.hp}/${m.mhp}</td></tr>`).join('')}</table><div style="margin-top:12px"><button class="vbtn" data-act="rest">Rest your party</button></div>`:'<p>You have no creatures yet.</p>'}</div>`;
 
 PAGES.zone=id=>{const z=ZONES.find(x=>x.id===id);if(!z)return PAGES.news();
   if(G.tlv<z.lv)return head('????????????','This area is still locked')+`<div class="vcard"><p>The path ahead is too dangerous for now. Reach <b>trainer level ${z.lv}</b> to explore it (you are level ${G.tlv}).</p></div>`;
@@ -1155,7 +1159,7 @@ PAGES.zone=id=>{const z=ZONES.find(x=>x.id===id);if(!z)return PAGES.news();
   const spots=[...new Set(z.pool.map(p=>p[0]))].filter(sp=>SP[sp]).map(sp=>G.caught[sp]?`<span><img class="px" src="${imI(sp)}" alt="">${SP[sp].n}</span>`:G.seen[sp]?`<span><img class="px" src="${imS(sp)}" alt="">${SP[sp].n}</span>`:`<span><i>?</i>???</span>`).join('');
   return head(z.n,z.sub)+`<div class="vzone"><div><img class="scene px" src="${zoneImg(z)}" alt=""><p class="vnote" style="margin-top:8px">Wild creatures here are around <b>Lv ${z.lvr[0]}&ndash;${z.lvr[1]}</b>.</p><h3 class="vpx" style="margin:10px 0 6px;color:var(--line);font-size:20px">Spotted in this area</h3><div class="vspots">${spots}</div></div>
    <div><p>${z.d}</p>
-   ${!G.starterGot?`<div class="vcard">You need a partner before exploring. Visit the <a href="#lab">Professor's Lab</a> first.</div>`:lead?`<div class="vcard vrow"><img class="px" src="${imI(lead.sp)}" alt="" style="width:48px;height:48px"><div style="flex:1"><b>${nm(lead)}</b> leads your party &middot; Lv ${lead.lv}<br>${hpb(lead)}<span class="vnote">HP ${lead.hp}/${lead.mhp}</span></div></div>
+   ${!G.starterGot?`<div class="vcard">You need a partner before exploring. Visit the <a href="#lab">Professor's Lab</a> first.</div>`:lead?`<div class="vcard vrow"><img class="px" src="${imIm(lead)}" alt="" style="width:48px;height:48px"><div style="flex:1"><b>${nm(lead)}</b> leads your party &middot; Lv ${lead.lv}<br>${hpb(lead)}<span class="vnote">HP ${lead.hp}/${lead.mhp}</span></div></div>
      <button class="vbtn gold" data-act="explore" data-z="${z.id}" style="width:100%;font-size:18px">Search the area</button>`:`<div class="vcard">All your creatures have fainted. Let them recover at the <a href="#rest">Rest House</a>.</div>`}
    ${zoneTrainers(z)}
    <ul class="vlog">${log.map(l=>`<li class="${l.k}">${l.t}</li>`).join('')}</ul></div></div>`};
@@ -1175,7 +1179,7 @@ PAGES.profile=()=>{const id=String(Math.abs([...G.name].reduce((h,c)=>(h*131+c.c
     <tr><td>Trainer ID</td><td class="n">#${id}</td></tr><tr><td>Registered</td><td class="n">${new Date(G.created).toLocaleDateString('en-GB')}</td></tr><tr><td>Time played</td><td class="n">${hrs}:${String(mins).padStart(2,'0')} h</td></tr>
     <tr><td>Areas searched</td><td class="n">${fmt(G.stats.explores)}</td></tr><tr><td>Battles won</td><td class="n">${fmt(G.stats.wins)}</td></tr><tr><td>Creatures caught</td><td class="n">${fmt(G.stats.catches)}</td></tr>
     <tr><td>Money</td><td class="n">${fmt(G.money)} <img class="px" src="${IC.coin}" alt="coins" style="width:14px;height:14px"></td></tr><tr><td>Starter</td><td class="n"><img class="px" src="${imI(G.starterSp)}" alt=""> ${SP[G.starterSp].n}</td></tr></table></div>
-   <div class="vcard"><h2 class="vpx">Party</h2>${party.length?`<table class="vt"><tr><th></th><th>Name</th><th class="n">Level</th><th class="n">EXP</th></tr>${party.map(m=>`<tr><td><img class="px" src="${imI(m.sp)}" alt=""></td><td>${nm(m)}</td><td class="n">${m.lv}</td><td class="n">${fmt(m.exp)}</td></tr>`).join('')}</table>`:'<p>No creatures yet.</p>'}</div></div>
+   <div class="vcard"><h2 class="vpx">Party</h2>${party.length?`<table class="vt"><tr><th></th><th>Name</th><th class="n">Level</th><th class="n">EXP</th></tr>${party.map(m=>`<tr><td><img class="px" src="${imIm(m)}" alt=""></td><td>${nm(m)}</td><td class="n">${m.lv}</td><td class="n">${fmt(m.exp)}</td></tr>`).join('')}</table>`:'<p>No creatures yet.</p>'}</div></div>
    <div class="vcard"><h2 class="vpx">Badges</h2><div class="vbadges">${GYMS.map(g=>`<span class="${(G.badges||{})[g.id]?'':'off'}"><img class="px" src="${BADGE[g.id]}" alt="${(G.badges||{})[g.id]?g.badge+' Badge':'Badge not earned'}"><small>${(G.badges||{})[g.id]?g.badge:'?????'}</small></span>`).join('')}</div>${G.hof&&G.hof.length?`<p style="margin:10px 0 0"><b>&#9733; Summit League Champion</b> &middot; Hall of Fame entries: ${G.hof.length}</p>`:''}</div>
    <div class="vcard"><h2 class="vpx">Medals</h2><div class="vmedals">${MEDALS.map(m=>`<div class="${G.medals[m.id]?'':'off'}"><img class="px" src="${IC.medal}" alt=""><span><b>${m.n}</b><br>${m.d}</span></div>`).join('')}</div></div>`};
 
@@ -1256,9 +1260,9 @@ const ACT={
   rest:()=>{heal();sfx('heal');saveAcc();render();toast('Your party is fully rested!')},
   starter:async()=>{if(G.starterGot)return;const im=$('starterImg');document.querySelectorAll('[data-act=starter]').forEach(b=>b.disabled=true);audio();sfx('shake');await sleep(1300);
     const m=mk(G.starterSp,5);m.nat=G.nature||'';calc(m);m.hp=m.mhp;party.push(m);G.starterGot=true;G.seen[m.sp]=1;G.caught[m.sp]=1;
-    im.classList.remove('shake');im.src=imF(m.sp);im.style.width=im.style.height='160px';im.classList.add('pop');sfx('pop');cry(m.sp);
+    im.classList.remove('shake');im.src=imFm(m);im.style.width=im.style.height='160px';im.classList.add('pop');sfx('pop');cry(m.sp);
     gainTXP(10);checkMedals();saveAcc();await sleep(900);
-    modal(`<div class="vmhead"><img class="px" src="${imF(m.sp)}" alt=""><div><h2 class="vpx" style="margin:0;font-size:32px;color:var(--line)">${nm(m)} is yours!</h2><p>Your new partner has a <b>${NATN[m.nat]}</b> nature (${NATD[m.nat]}). Take good care of it!</p><p>The <b>Meadow Path</b> is a perfect place for your first steps together.</p><button class="vbtn gold" data-act="goMeadow">Go to Meadow Path &rarr;</button></div></div>`);render()},
+    modal(`<div class="vmhead"><img class="px" src="${imFm(m)}" alt=""><div><h2 class="vpx" style="margin:0;font-size:32px;color:var(--line)">${nm(m)} is yours!</h2><p>Your new partner has a <b>${NATN[m.nat]}</b> nature (${NATD[m.nat]}). Take good care of it!</p><p>The <b>Meadow Path</b> is a perfect place for your first steps together.</p><button class="vbtn gold" data-act="goMeadow">Go to Meadow Path &rarr;</button></div></div>`);render()},
   goMeadow:()=>{closeModal();location.hash='#zone-meadow'},
   gift:()=>{if(G.lastGift===today())return;G.lastGift=today();bag.cap=(bag.cap||0)+2;bag.pot=(bag.pot||0)+1;G.money+=100;gainTXP(10);sfx('ok');checkMedals();saveAcc();render();toast('Daily gift: 2 Capsules, 1 Potion and 100 coins!','gold')},
   explore:d=>explore(d.z),challenge:d=>challenge(d.t),
@@ -1394,6 +1398,48 @@ const WORKDEF={emberkit:{craft:1,chop:1},pyrolynx:{craft:2,chop:2,mine:1},droppl
 for(const k in WORKDEF)if(SP[k])SP[k].work=WORKDEF[k];
 function workOf(sp){const s=SP[sp];if(!s)return{};return s.work?s.work:(TYPEWORK[s.t]||{})}
 
+/* ================= STATUS CONDITIONS ================= */
+const STN={brn:['BRN','#e8602c','burned'],par:['PAR','#c8a000','paralyzed'],slp:['SLP','#6a7a8a','asleep'],psn:['PSN','#9c4fc0','poisoned']};
+const IMMUNE={brn:'fire',par:'electric',psn:'shadow'};
+Object.assign(MV.cinder,{st:'brn',sc:10});Object.assign(MV.blaze,{st:'brn',sc:20});Object.assign(MV.zap,{st:'par',sc:10});Object.assign(MV.storm,{st:'par',sc:20});
+Object.assign(MV.lick,{st:'par',sc:30});Object.assign(MV.terror,{st:'slp',sc:10});
+Object.assign(MV,{spores:{n:'Sleep Spores',t:'grass',p:0,a:75,pp:15,st:'slp'},staticwave:{n:'Static Wave',t:'electric',p:0,a:90,pp:20,st:'par'},toxicmist:{n:'Toxic Mist',t:'shadow',p:0,a:85,pp:20,st:'psn'},
+ glare:{n:'Searing Glow',t:'fire',p:0,a:85,pp:15,st:'brn'},venomfang:{n:'Venom Fang',t:'shadow',p:50,a:100,pp:20,st:'psn',sc:30}});
+for(const[sp,lv,id]of[['mossling',8,'spores'],['thornback',8,'spores'],['sparkern',12,'staticwave'],['buzzlet',13,'staticwave'],['gloomcap',6,'toxicmist'],['gloomcap',15,'venomfang'],['shadeling',14,'venomfang'],['emberkit',14,'glare'],['pyrolynx',14,'glare'],['cindermole',16,'glare']])
+  if(SP[sp]){SP[sp].learn.push([lv,id]);SP[sp].learn.sort((a,b)=>a[0]-b[0])}
+ITEM.cure={n:'Cure Herb',d:'Heals burns, poison, sleep and paralysis.',k:'cure'};
+ICON.cure=pix(24,['#2f7a2a','#5cc04a','#a8f07a','#f4f0e6','#8a5a34'],h=>{h.l([[12,21],[12,8]],'#2f7a2a',2);h.e(8,10,5,3,'#5cc04a',-.6);h.e(16,8,5,3,'#5cc04a',.6);h.e(9,15,4,2.5,'#5cc04a',-.5);h.e(15,14,4,2.5,'#5cc04a',.5);h.e(7,9,2,1,'#a8f07a');h.r(9,20,7,2,'#8a5a34')});
+POCKETS[0].ids.push('cure');
+function stTag(w,m){const b=$(w==='e'?'eBox':'pBox');let t=b.querySelector('.stt');if(!t){t=document.createElement('span');t.className='stt';b.querySelector('.row').insertBefore(t,b.querySelector('.lv'))}
+  if(m&&m.status&&m.hp>0){t.textContent=STN[m.status][0];t.style.background=STN[m.status][1];t.style.display=''}else t.style.display='none'}
+const effSpd=m=>m.spd*(m.status==='par'?.5:1);
+async function inflict(m,st,label,toPlayer,direct){if(m.hp<=0)return;
+  if(m.status){if(direct)await say(`${label} is already ${STN[m.status][2]}!`,'auto');return}
+  if(IMMUNE[st]===SP[m.sp].t){if(direct)await say(`It doesn't affect ${lower(label)}...`,'auto');return}
+  m.status=st;if(st==='slp')m.sleep=2+rnd(3);stTag(toPlayer?'p':'e',m);
+  const c=toPlayer?{x:PPOS.x,y:PPOS.y-28}:{x:EP.x,y:EP.y-26};sfx('down');for(let i=0;i<16;i++)P({x:c.x-20+rnd(40),y:c.y-10+rnd(30),vy:-30-rnd(30),c:STN[st][1],s:2,life:500,delay:rnd(200)});await sleep(400);
+  await say(`${label} ${st==='slp'?'fell asleep':'was '+STN[st][2]}!`,'auto')}
+async function canAct(u,un){
+  if(u.status==='slp'){u.sleep=(u.sleep||1)-1;if(u.sleep>0){await say(`${un} is fast asleep.`,'auto');return false}u.status=null;u.sleep=0;stTag(u===B.wild?'e':'p',u);await say(`${un} woke up!`,'auto');return true}
+  if(u.status==='par'&&Math.random()<.25){await say(`${un} is paralyzed! It can't move!`,'auto');return false}return true}
+async function endTurn(){for(const[m,w]of[[party[B.pi],'p'],[B.wild,'e']]){if(!m||m.hp<=0||!(m.status==='brn'||m.status==='psn'))continue;
+  const d=Math.max(1,Math.floor(m.mhp/(m.status==='psn'?8:16))),f=m.hp;m.hp=Math.max(0,m.hp-d);sfx('weak');const v=w==='p'?S.player:S.enemy;if(v){v.blink=true;await sleep(300);v.blink=false}
+  await anHP(m,f,m.hp,w);await say(`${pLabel(m)} is hurt by its ${m.status==='psn'?'poison':'burn'}!`,'auto');const r=await checkFaint();if(r)return r}return null}
+async function shareExp(me,g){const others=party.filter(m=>m!==me&&m.hp>0);if(!others.length)return;const s=Math.max(1,Math.floor(g*.35));await say(`The rest of your team gained ${s} EXP. Points!`,'auto');
+  for(const m of others)for(const t of levelSilent(m,s))await say(t,'auto')}
+
+/* ================= SHINIES ================= */
+const SHN={};
+function hueShift(c,deg){const o=mkc(c.width,c.height),g=o.getContext('2d');g.drawImage(c,0,0);const im=g.getImageData(0,0,o.width,o.height),d=im.data,sh=deg/360;
+  const h2r=(p,q,t)=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p};
+  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),l=(mx+mn)/2,dd=mx-mn;if(dd<.1)continue;
+    const s=l>.5?dd/(2-mx-mn):dd/(mx+mn);let h=mx===r?(gg-b)/dd+(gg<b?6:0):mx===gg?(b-r)/dd+2:(r-gg)/dd+4;h=(h/6+sh)%1;const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
+    d[i]=Math.round(h2r(p,q,h+1/3)*255);d[i+1]=Math.round(h2r(p,q,h)*255);d[i+2]=Math.round(h2r(p,q,h-1/3)*255)}g.putImageData(im,0,0);return o}
+function shinySpr(sp){const s=SPR[sp];if(!SHN[sp]||SHN[sp].src!==s.f){const dg=[140,200,260,70][[...sp].reduce((a,c)=>a+c.charCodeAt(0),0)%4],f=hueShift(s.f,dg),b=hueShift(s.b,dg);SHN[sp]={src:s.f,f,b,wf:whiten(f),wb:whiten(b),i:hueShift(s.i,dg)}}return SHN[sp]}
+const sprOf=m=>m&&m.shiny?shinySpr(m.sp):SPR[m.sp];
+const imFm=m=>m&&m.shiny?durl('sh_f'+m.sp,shinySpr(m.sp).f):imF(m.sp),imIm=m=>m&&m.shiny?durl('sh_i'+m.sp,shinySpr(m.sp).i):imI(m.sp);
+async function shinySparkle(){sfx('catch');for(let k=0;k<3;k++){for(let i=0;i<10;i++){const a=i/10*6.28;P({x:EP.x,y:EP.y-28,vx:Math.cos(a)*70,vy:Math.sin(a)*70,c:k%2?'#ffffff':'#ffd23f',s:2,life:400})}await sleep(220)}}
+
 /* ================= CREATOR MODE ================= */
 const BASE={SP:{},MV:{},POOL:{},DEX:DEX.slice(),SPR:{}};
 for(const k in SP)BASE.SP[k]={...SP[k],learn:SP[k].learn.map(x=>x.slice()),b:SP[k].b.slice()};
@@ -1505,12 +1551,12 @@ PAGES['creator-moves']=()=>{if(!creatorOpen())return creatorGate();const ids=Obj
   return head('Creator','Moves your creatures can learn')+`<div class="ved"><div class="vedlist"><button class="vbtn sm" data-act="mvNew" style="width:100%;margin-bottom:8px">+ New move</button>${ids.map(k=>`<button class="${k===UI.edMv?'on':''}" data-act="mvPick" data-m="${k}"><span class="vchip vpx" style="background:${TYPES[MV[k].t][1]};font-size:11px;line-height:16px;padding:0 4px">${TYPES[MV[k].t][0].slice(0,3)}</span><span>${escH(MV[k].n)}</span>${MOD.moves[k]?'<i>&#9679;</i>':''}</button>`).join('')}</div>
    <form id="mvF" class="vtabbody vedf" style="border-radius:10px" novalidate><label>Name${inp('m_n',m.n,'maxlength="16"')}</label><label>Type<select id="m_t">${Object.keys(TYPES).map(t=>`<option value="${t}" ${t===m.t?'selected':''}>${TYPES[t][0]}</option>`).join('')}</select></label>
    <label>Power <span class="vnote">0 = status move</span>${inp('m_p',m.p,'type="number" min="0" max="200"')}</label><label>Accuracy <span class="vnote">0 = never misses</span>${inp('m_a',m.a,'type="number" min="0" max="100"')}</label>
-   <label>PP${inp('m_pp',m.pp,'type="number" min="1" max="60"')}</label><label>Effect<select id="m_fx">${Object.keys(FX).map(k=>`<option value="${k}" ${(m.fx||'')===k?'selected':''}>${FX[k]}</option>`).join('')}</select></label>
+   <label>PP${inp('m_pp',m.pp,'type="number" min="1" max="60"')}</label><label>Status <span class="vnote">burn, paralysis, sleep, poison</span><select id="m_st"><option value="">None</option>${Object.keys(STN).map(k=>`<option value="${k}" ${m.st===k?'selected':''}>${STN[k][2]}</option>`).join('')}</select></label><label>Status chance % <span class="vnote">for damaging moves</span>${inp('m_sc',m.sc||0,'type="number" min="0" max="100"')}</label><label>Effect<select id="m_fx">${Object.keys(FX).map(k=>`<option value="${k}" ${(m.fx||'')===k?'selected':''}>${FX[k]}</option>`).join('')}</select></label>
    <p class="w vnote" style="margin:0">Learned by: ${users.length?users.map(escH).join(', '):'no species yet'}</p>
    <div class="w vrow"><button class="vbtn gold" type="submit">Save move</button>${MOD.moves[UI.edMv]&&!custom?'<button type="button" class="vbtn ghost" data-act="mvReset">Restore original</button>':''}${custom?`<button type="button" class="vbtn red" data-act="mvDel" ${users.length?'disabled title="Remove it from every learnset first"':''}>Delete move</button>`:''}<span class="verr" id="mvErr"></span></div></form></div>`};
 AFTER['creator-moves']=(prev=>()=>{prev();const f=$('mvF');if(f)f.onsubmit=async e=>{e.preventDefault();const n=$('m_n').value.trim();if(n.length<2)return $('mvErr').textContent='Name: at least 2 characters.';
-  const p=clamp(Math.round(+$('m_p').value||0),0,200),fx=$('m_fx').value;if(p===0&&(fx===''||fx==='drain'))return $('mvErr').textContent='A status move (power 0) needs a stat effect.';
-  MOD.moves[UI.edMv]={n,t:$('m_t').value,p,a:clamp(Math.round(+$('m_a').value||0),0,100),pp:clamp(Math.round(+$('m_pp').value||1),1,60),fx:fx||undefined};
+  const p=clamp(Math.round(+$('m_p').value||0),0,200),fx=$('m_fx').value;const st=$('m_st').value,sc=clamp(Math.round(+$('m_sc').value||0),0,100);if(p===0&&!st&&(fx===''||fx==='drain'))return $('mvErr').textContent='A move with power 0 needs a stat effect or a status.';
+  MOD.moves[UI.edMv]={n,t:$('m_t').value,p,a:clamp(Math.round(+$('m_a').value||0),0,100),pp:clamp(Math.round(+$('m_pp').value||1),1,60),fx:fx||undefined,st:st||undefined,sc:st&&p?sc:undefined};
   if(!saveMod())return;await applyMods();sfx('ok');toast(`${n} saved.`,'gold');render()}})(AFTER['creator-moves']);
 
 /* pack page */
@@ -1617,25 +1663,25 @@ PAGES.catalog=()=>{const tab=UI.dexTab||'all',q=(UI.dexQ||'').trim().toLowerCase
     <div class="vdxprev">${sel?`<img class="px" src="${G.caught[sel]?imF(sel):imS(sel)}" alt="" style="${known(sel)?'':'opacity:.15'}">`:''}</div>
     ${sel?`<div class="vdxname vpx">${known(sel)?escH(SP[sel].n):'??????????'}</div><button class="vdxbtn" data-act="dexInfo" style="width:100%">View info</button>`:''}</div>
    <div class="vdxlist" role="list">${list.length?list.map(({sp,i})=>`<button role="listitem" class="${sp===sel?'on':''}" data-act="dexSel" data-sp="${sp}"><span class="st">${G.caught[sp]?`<img class="px" src="${IC.party}" alt="Caught">`:G.seen[sp]?'<b title="Seen">&#9679;</b>':''}</span><span class="ic">${known(sp)?`<img class="px" src="${imI(sp)}" alt="">`:'<i>?</i>'}</span><span class="no">${String(i+1).padStart(3,'0')}</span><span class="nm">${known(sp)?escH(SP[sp].n):'??????????'}</span></button>`).join(''):'<p style="color:#cfe4d8;padding:12px">No creatures match that search.</p>'}</div></div>
-   <div class="vdxfoot">${tab!=='all'?`${escH((ZONES.find(z=>z.id===tab)||{}).n||'')}: ${zc}/${list.length} caught &nbsp;||&nbsp; `:''}Catalog: seen ${cnt(G.seen)}/${DEX.length} &nbsp;||&nbsp; caught ${cnt(G.caught)}/${DEX.length}</div></div>`};
+   <div class="vdxfoot">${tab!=='all'?`${escH((ZONES.find(z=>z.id===tab)||{}).n||'')}: ${zc}/${list.length} caught &nbsp;||&nbsp; `:''}Catalog: seen ${cnt(G.seen)}/${DEX.length} &nbsp;||&nbsp; caught ${cnt(G.caught)}/${DEX.length} &nbsp;||&nbsp; shiny ${cnt(G.shinyDex)}/${DEX.length}</div></div>`};
 AFTER.catalog=()=>{const f=$('dexS');if(f)f.onsubmit=e=>{e.preventDefault();UI.dexQ=$('dexQ').value;UI.dexSel=null;render()};const on=document.querySelector('.vdxlist .on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})};
 
 /* ================= GYMS + LEAGUE ================= */
 const GYMS=[
- {id:'g1',t:'normal',n:'Bram',badge:'Hearth',lv:2,look:8,team:[['fluffin',7],['fluffin',9]],quote:'Simple and steady... and still you beat me. Well earned!'},
- {id:'g2',t:'grass',n:'Fern',badge:'Sprout',lv:3,look:7,team:[['mossling',10],['mossling',11],['mossling',13]],quote:'You grew stronger right before my eyes.'},
- {id:'g3',t:'water',n:'Marin',badge:'Tide',lv:5,look:4,team:[['coralisk',13],['dropple',14],['coralisk',15]],quote:'The tide turned in your favor today.'},
- {id:'g4',t:'electric',n:'Volta',badge:'Spark',lv:7,look:3,team:[['buzzlet',15],['sparkern',16],['buzzlet',17],['sparkern',18]],quote:'Shocking! I did not see that coming.'},
- {id:'g5',t:'wind',n:'Skye',badge:'Gale',lv:9,look:1,team:[['gustling',18],['puffnimbus',19],['gustling',20],['puffnimbus',21]],quote:'You flew past every gust I threw at you.'},
- {id:'g6',t:'shadow',n:'Nox',badge:'Dusk',lv:11,look:9,team:[['gloomcap',21],['shadeling',22],['gloomcap',23],['shadeling',24]],quote:'Even the darkness could not hide from you.'},
- {id:'g7',t:'rock',n:'Petra',badge:'Crag',lv:13,look:0,team:[['bouldo',24],['quartzling',25],['bouldo',26],['quartzling',27]],quote:'You cracked my defense wide open.'},
- {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',27],['pyrolynx',28],['cindermole',29],['pyrolynx',30],['cindermole',31]],quote:'That fire in you is the real thing. Go to the Summit!'}];
+ {id:'g1',t:'normal',n:'Bram',badge:'Hearth',lv:2,look:8,team:[['fluffin',6],['fluffin',8]],quote:'Simple and steady... and still you beat me. Well earned!'},
+ {id:'g2',t:'grass',n:'Fern',badge:'Sprout',lv:3,look:7,team:[['mossling',9],['mossling',10],['mossling',11]],quote:'You grew stronger right before my eyes.'},
+ {id:'g3',t:'water',n:'Marin',badge:'Tide',lv:5,look:4,team:[['coralisk',12],['dropple',13],['coralisk',14]],quote:'The tide turned in your favor today.'},
+ {id:'g4',t:'electric',n:'Volta',badge:'Spark',lv:7,look:3,team:[['buzzlet',14],['sparkern',15],['buzzlet',16],['sparkern',17]],quote:'Shocking! I did not see that coming.'},
+ {id:'g5',t:'wind',n:'Skye',badge:'Gale',lv:9,look:1,team:[['gustling',17],['puffnimbus',18],['gustling',19],['puffnimbus',20]],quote:'You flew past every gust I threw at you.'},
+ {id:'g6',t:'shadow',n:'Nox',badge:'Dusk',lv:11,look:9,team:[['gloomcap',19],['shadeling',20],['gloomcap',21],['shadeling',22]],quote:'Even the darkness could not hide from you.'},
+ {id:'g7',t:'rock',n:'Petra',badge:'Crag',lv:13,look:0,team:[['bouldo',21],['quartzling',22],['bouldo',23],['quartzling',24]],quote:'You cracked my defense wide open.'},
+ {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',23],['pyrolynx',24],['cindermole',25],['pyrolynx',26],['cindermole',27]],quote:'That fire in you is the real thing. Go to the Summit!'}];
 const LEAGUE={lv:17,members:[
- {cls:'Elite Four',n:'Aurelio',look:8,team:[['bouldo',33],['quartzling',34],['sparkern',34],['cindermole',35]],quote:'Solid work. The next room will not be so kind.'},
- {cls:'Elite Four',n:'Mirela',look:5,team:[['coralisk',34],['dropple',35],['puffnimbus',35],['gustling',36]],quote:'Calm waters, strong currents... you handled both.'},
- {cls:'Elite Four',n:'Corvin',look:9,team:[['shadeling',35],['gloomcap',36],['shadeling',36],['gloomcap',37]],quote:'You walked through the dark without fear.'},
- {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',36],['sparkern',37],['pyrolynx',37],['thornback',38]],quote:'Only the Champion stands between you and glory.'},
- {cls:'Champion',n:'Rhea',look:2,team:[['gustling',38],['quartzling',39],['cascadrop',39],['cindermole',40],['sparkern',40],['gloomcap',41]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
+ {cls:'Elite Four',n:'Aurelio',look:8,team:[['bouldo',28],['quartzling',29],['sparkern',29],['cindermole',30]],quote:'Solid work. The next room will not be so kind.'},
+ {cls:'Elite Four',n:'Mirela',look:5,team:[['coralisk',29],['cascadrop',30],['puffnimbus',30],['gustling',31]],quote:'Calm waters, strong currents... you handled both.'},
+ {cls:'Elite Four',n:'Corvin',look:9,team:[['shadeling',30],['gloomcap',31],['shadeling',31],['gloomcap',32]],quote:'You walked through the dark without fear.'},
+ {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',31],['sparkern',32],['pyrolynx',32],['thornback',33]],quote:'Only the Champion stands between you and glory.'},
+ {cls:'Champion',n:'Rhea',look:2,team:[['gustling',32],['quartzling',33],['cascadrop',33],['cindermole',34],['sparkern',34],['gloomcap',35]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
 const GKIND={normal:'meadow',grass:'meadow',water:'shore',electric:'peak',wind:'peak',shadow:'woods',rock:'cave',fire:'cave'};
 const BADGE={};GYMS.forEach((g,i)=>{const c=TYPES[g.t][1],d=shade(c,-.45),l=shade(c,.45);
   BADGE[g.id]=pix(16,[c,d,l,'#ffd23f','#ffffff'],h=>{const sh=[()=>h.e(8,8,6,6,c),()=>h.e(8,8,6,4,c,-.7),()=>h.p([[8,1],[13,10],[8,15],[3,10]],c),()=>h.p([[9,1],[3,9],[8,9],[6,15],[13,6],[8,6]],c),
@@ -1712,14 +1758,14 @@ const avgLv=()=>{const a=[...party,...G.box];return a.length?Math.round(a.reduce
 const NPCN=['Avery','Bea','Caio','Dina','Eli','Flor','Gus','Hana','Ines','Joel','Kira','Lulu','Mateo','Nina','Omar','Pia','Quim','Rosa','Tito','Vera'];
 const gate=(lv,ttl)=>G.tlv>=lv?null:head('????????????','This place is still locked')+`<div class="vcard">Reach <b>trainer level ${lv}</b> to unlock this place (you are level ${G.tlv}).</div>`;
 function pickMon(title,filter,cb,extra){const rows=[];party.forEach((m,i)=>{if(party.length>1&&filter(m))rows.push(['party',i,m])});G.box.forEach((m,i)=>{if(filter(m))rows.push(['box',i,m])});UI.pickCb=cb;
-  modal(`<h2 class="vpx" style="margin:0 0 10px;color:var(--line)">${title}</h2>${rows.length?`<table class="vt">${rows.map(([w,i,m])=>`<tr><td><img class="px" src="${imI(m.sp)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv} ${chip(SP[m.sp].t)}<br><span class="vnote">${w==='party'?'In your party':'In storage'}${extra?' &middot; '+extra(m):''}</span></td><td class="n"><button class="vbtn sm" data-act="pick" data-w="${w}" data-i="${i}">Choose</button></td></tr>`).join('')}</table>`:'<p>No creature fits. Your party must keep at least one creature.</p>'}`)}
+  modal(`<h2 class="vpx" style="margin:0 0 10px;color:var(--line)">${title}</h2>${rows.length?`<table class="vt">${rows.map(([w,i,m])=>`<tr><td><img class="px" src="${imIm(m)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv} ${chip(SP[m.sp].t)}<br><span class="vnote">${w==='party'?'In your party':'In storage'}${extra?' &middot; '+extra(m):''}</span></td><td class="n"><button class="vbtn sm" data-act="pick" data-w="${w}" data-i="${i}">Choose</button></td></tr>`).join('')}</table>`:'<p>No creature fits. Your party must keep at least one creature.</p>'}`)}
 ACT.pick=d=>{const cb=UI.pickCb;UI.pickCb=null;closeModal();cb&&cb(d.w,+d.i)};
 setInterval(()=>{if(!G)return;const now=Date.now();let due=false;document.querySelectorAll('[data-end]').forEach(el=>{const r=+el.dataset.end-now;if(r<=0){el.textContent='Done!';if(!el.dataset.done){el.dataset.done=1;due=true}}else el.textContent=fmtDur(r)});
   if(due&&!battleOn&&$('vmodal').classList.contains('hide')&&!busy)render()},1000);
 
 /* bag: level treat + materials */
 useModal=function(id){const it=ITEM[id];modal(`<h2 class="vpx" style="margin:0 0 10px;color:var(--line)">Use ${it.n} on&hellip;</h2><table class="vt">${party.map((m,i)=>{const ok=it.k==='treat'?m.lv<100:it.k==='revive'?m.hp<=0:(m.hp>0&&m.hp<m.mhp);
-  return`<tr><td><img class="px" src="${imI(m.sp)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}<br><span class="vnote">HP ${m.hp}/${m.mhp}</span></td><td style="width:35%">${hpb(m)}</td><td class="n"><button class="vbtn sm" data-act="useOn" data-id="${id}" data-i="${i}" ${ok?'':'disabled'}>Use</button></td></tr>`}).join('')}</table>`)};
+  return`<tr><td><img class="px" src="${imIm(m)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}<br><span class="vnote">HP ${m.hp}/${m.mhp}</span></td><td style="width:35%">${hpb(m)}</td><td class="n"><button class="vbtn sm" data-act="useOn" data-id="${id}" data-i="${i}" ${ok?'':'disabled'}>Use</button></td></tr>`}).join('')}</table>`)};
 const _useOn=ACT.useOn;ACT.useOn=d=>{const it=ITEM[d.id];if(it.k!=='treat')return _useOn(d);const m=party[+d.i];if(!m||!(bag[d.id]>0))return;bag[d.id]--;const msg=levelSilent(m,(m.lv+1)**3-m.exp);sfx('lvl');checkMedals();saveAcc();closeModal();render();msg.forEach(t=>toast(t,'gold'))};
 
 /* shop: sell tab */
@@ -1786,7 +1832,7 @@ ACT.spin=async()=>{if(busy)return;const bet=UI.sBet||10;if(!spend(bet))return;bu
   G.chips+=w;UI.slMsg=w>bet?`You won ${fmt(w)} chips!`:w?'A pair! You get your bet back.':'No luck this time.';sfx(w>bet?'catch':w?'ok':'err');saveAcc();busy=false;render()};
 /* prizes */
 const PRIZES=[{k:'treat',c:900},{k:'sup',c:250,q:1},{k:'revive',c:500},{k:'pearl',c:400},{sp:'puffnimbus',lv:10,c:2500},{sp:'gloomcap',lv:12,c:3000},{sp:'quartzling',lv:12,c:3500}];
-PAGES['gc-prizes']=()=>gate(GC_LV)||gcHead('Prize Exchange','Trade your chips for prizes')+`<table class="vt"><tr><th></th><th>Prize</th><th class="n">Chips</th><th></th></tr>${PRIZES.map((p,i)=>`<tr><td><img class="px" src="${p.k?durl('it'+p.k,ICON[p.k]):imI(p.sp)}" alt=""></td><td><b>${p.k?ITEM[p.k].n:`${SP[p.sp].n} Lv ${p.lv}`}</b><br><span class="vnote">${p.k?ITEM[p.k].d:'A creature raised by the Game Center staff.'}</span></td><td class="n">${fmt(p.c)}</td><td class="n"><button class="vbtn sm" data-act="prize" data-i="${i}" ${(G.chips||0)>=p.c?'':'disabled'}>Get</button></td></tr>`).join('')}</table>`;
+PAGES['gc-prizes']=()=>gate(GC_LV)||gcHead('Prize Exchange','Trade your chips for prizes')+`<table class="vt"><tr><th></th><th>Prize</th><th class="n">Chips</th><th></th></tr>${PRIZES.map((p,i)=>`<tr><td><img class="px" src="${p.k?durl('it'+p.k,ICON[p.k]):imIm(p)}" alt=""></td><td><b>${p.k?ITEM[p.k].n:`${SP[p.sp].n} Lv ${p.lv}`}</b><br><span class="vnote">${p.k?ITEM[p.k].d:'A creature raised by the Game Center staff.'}</span></td><td class="n">${fmt(p.c)}</td><td class="n"><button class="vbtn sm" data-act="prize" data-i="${i}" ${(G.chips||0)>=p.c?'':'disabled'}>Get</button></td></tr>`).join('')}</table>`;
 ACT.prize=d=>{const p=PRIZES[+d.i];if(!p||!spend(p.c))return;if(p.k){bag[p.k]=(bag[p.k]||0)+1;toast(`You got a ${ITEM[p.k].n}!`,'gold')}else{const m=mk(p.sp,p.lv);toast(`${nm(m)} joined your ${giveMon(m)}!`,'gold')}sfx('catch');checkMedals();saveAcc();render()};
 
 /* ---------- EXPLORER RUMBLE (expeditions) ---------- */
@@ -1797,11 +1843,11 @@ const expSlots=()=>Math.min(4,1+Math.floor(G.tlv/6));
 const awayOf=t=>(G.away||[]).filter(a=>a.job.t===t);
 PAGES.expeditions=()=>{if(gate(EXP_LV))return gate(EXP_LV);G.away=G.away||[];G.disc=G.disc||{};G.elv=G.elv||{};const act=awayOf('exp'),sel=UI.expMon,area=UI.expArea||'grove',dur=UI.expDur||15,now=Date.now();
   const card=a=>{const e=EXPS.find(x=>x.id===a.job.a),done=now>=a.job.end,pc=clamp((now-a.job.start)/(a.job.end-a.job.start),0,1)*100;
-    return`<div class="vexp"><img class="px" src="${imI(a.m.sp)}" alt=""><div style="flex:1;min-width:0"><b>${nm(a.m)}</b> is exploring <b>${e.n}</b><div class="vbar xp" style="margin:4px 0"><i style="width:${pc}%"></i></div><span class="vnote">Returns in <span data-end="${a.job.end}">${done?'Done!':fmtDur(a.job.end-now)}</span> &middot; ${a.job.min} min</span></div><button class="vbtn ${done?'gold':'ghost'} sm" data-act="expCollect" data-i="${G.away.indexOf(a)}" ${done?'':'disabled'}>Retrieve</button></div>`};
+    return`<div class="vexp"><img class="px" src="${imIm(a.m)}" alt=""><div style="flex:1;min-width:0"><b>${nm(a.m)}</b> is exploring <b>${e.n}</b><div class="vbar xp" style="margin:4px 0"><i style="width:${pc}%"></i></div><span class="vnote">Returns in <span data-end="${a.job.end}">${done?'Done!':fmtDur(a.job.end-now)}</span> &middot; ${a.job.min} min</span></div><button class="vbtn ${done?'gold':'ghost'} sm" data-act="expCollect" data-i="${G.away.indexOf(a)}" ${done?'':'disabled'}>Retrieve</button></div>`};
   const m=sel?(sel.w==='party'?party:G.box)[sel.i]:null;
   return head('Explorer Rumble',"It's always fun to explore an area!")+`<div class="vcard"><h2 class="vpx">Expeditions &middot; ${act.length}/${expSlots()} slots</h2>${act.length?act.map(card).join(''):'<p style="margin:0">No creatures are out exploring. Send one below!</p>'}<p class="vnote" style="margin:8px 0 0">You get one more slot every 6 trainer levels (max 4). Creatures away on an expedition can't battle until they return.</p></div>
    <div class="vcard"><h2 class="vpx">Start a new mission</h2>
-    <h3 class="vh3">1. Choose a creature</h3><div class="vrow">${m?`<img class="px" src="${imI(m.sp)}" alt="" style="width:48px;height:48px;background:var(--mint);border-radius:8px"><b>${nm(m)}</b> Lv ${m.lv} ${chip(SP[m.sp].t)}`:'<span class="vnote">No creature selected.</span>'}<button class="vbtn ghost sm" data-act="expPick">${m?'Change':'Choose a creature'}</button></div>
+    <h3 class="vh3">1. Choose a creature</h3><div class="vrow">${m?`<img class="px" src="${imIm(m)}" alt="" style="width:48px;height:48px;background:var(--mint);border-radius:8px"><b>${nm(m)}</b> Lv ${m.lv} ${chip(SP[m.sp].t)}`:'<span class="vnote">No creature selected.</span>'}<button class="vbtn ghost sm" data-act="expPick">${m?'Change':'Choose a creature'}</button></div>
     <h3 class="vh3">2. Choose an area</h3><div class="vareas">${EXPS.map(e=>{const lock=G.tlv<e.lv;return lock?`<div class="varea lock"><div class="img" style="background:#34474d"></div><b>????????????</b><small>Trainer Lv ${e.lv}</small></div>`
       :`<label class="varea"><input type="radio" name="ea" value="${e.id}" ${e.id===area?'checked':''}><img class="px img" src="${durl('eb'+e.id,buildBg(e.kind))}" alt=""><b>${e.n}</b><small>Area level ${G.elv[e.id]||1} &middot; ${Math.floor(G.disc[e.id]||0)}% explored</small><small>Bonus: ${e.bonus.map(t=>TYPES[t][0].toLowerCase()).join(', ')}</small></label>`}).join('')}</div>
     <h3 class="vh3">3. Set a duration</h3><select id="eDur" aria-label="Duration" style="font:inherit;font-size:16px;padding:8px;border:2px solid #9ab8b0;border-radius:8px;min-height:44px">${DURS.map(x=>`<option value="${x}" ${x===dur?'selected':''}>${x<60?x+' minutes':x/60+' hour'+(x>60?'s':'')}</option>`).join('')}</select>
@@ -1816,7 +1862,7 @@ ACT.expCollect=d=>{const a=G.away[+d.i];if(!a||a.job.t!=='exp'||Date.now()<a.job
   const pct=+(min*.8*(bon?1.5:1)/alv).toFixed(1);G.disc[e.id]=(G.disc[e.id]||0)+pct;let up=false;while(G.disc[e.id]>=100){G.disc[e.id]-=100;G.elv[e.id]=(G.elv[e.id]||1)+1;up=true}
   const lv=levelSilent(m,Math.round(min*m.lv*.9*mult));G.money+=coins;for(const k in got)bag[k]=(bag[k]||0)+got[k];G.away.splice(+d.i,1);const whereTo=giveMon(m);gainTXP(Math.max(1,Math.round(min/15)));
   UI.resend={w:whereTo,a:e.id,min,uid:m};sfx('catch');checkMedals();saveAcc();render();
-  modal(`<div style="text-align:center"><img class="px" src="${imF(m.sp)}" alt="" style="width:120px;height:120px"><p><b>${nm(m)}</b> explored <b>${e.n}</b> for ${min} minutes.<br>It discovered <b style="color:#2a8a3a">${pct}%</b> of a new place in this area.${up?`<br><b>${e.n} reached area level ${G.elv[e.id]}!</b>`:''}<br>It found <b>${fmt(coins)}</b> coins while exploring.</p>
+  modal(`<div style="text-align:center"><img class="px" src="${imFm(m)}" alt="" style="width:120px;height:120px"><p><b>${nm(m)}</b> explored <b>${e.n}</b> for ${min} minutes.<br>It discovered <b style="color:#2a8a3a">${pct}%</b> of a new place in this area.${up?`<br><b>${e.n} reached area level ${G.elv[e.id]}!</b>`:''}<br>It found <b>${fmt(coins)}</b> coins while exploring.</p>
    ${Object.keys(got).length?`<div class="vrow" style="justify-content:center">${Object.entries(got).map(([k,q])=>`<span class="vrow" style="gap:4px"><img class="px" src="${durl('it'+k,ICON[k])}" alt="" style="width:32px;height:32px">${q}&times; ${ITEM[k].n}</span>`).join('')}</div>`:'<p><b>It wasn\'t able to find any items.</b></p>'}${lv.map(t=>`<p style="margin:4px 0">${t}</p>`).join('')}
    <div class="vrow" style="justify-content:center;margin-top:10px"><button class="vbtn" data-act="expResend">Resend</button><button class="vbtn ghost" data-act="closeModal">Close</button></div></div>`)};
 ACT.expResend=()=>{const r=UI.resend;closeModal();if(!r)return;const arr=r.w==='party'?party:G.box,i=arr.indexOf(r.uid);if(i<0)return;UI.expMon={w:r.w,i};UI.expArea=r.a;UI.expDur=r.min;ACT.expStart()};
@@ -1860,7 +1906,7 @@ PAGES.ranch=()=>{if(gate(RANCH_LV))return gate(RANCH_LV);G.away=G.away||[];const
     if(!st.built)return`<div class="vcard vlockst"><div class="vrow" style="justify-content:space-between"><h2 class="vpx" style="border:0;margin:0">${s.n}</h2><img class="px" src="${durl('it'+s.item,ICON[s.item])}" alt="" style="width:40px;height:40px;filter:grayscale(1);opacity:.6"></div><p class="vnote" style="margin:2px 0 8px">${s.d} Not built yet.</p><div class="vrow" style="margin-bottom:8px">${costTxt(s.build)}</div><button class="vbtn gold sm" data-act="rBuild" data-s="${s.id}" ${hasAll(s.build)?'':'disabled'}>Build</button></div>`;
     const w=workers(s.id),ready=Math.floor(st.carry),ph=perHour(s.id),lvl=stLvl(s.id),uc=upCost(lvl);
     return`<div class="vcard"><div class="vrow" style="justify-content:space-between"><h2 class="vpx" style="border:0;margin:0">${s.n} <small class="vnote">Lv ${lvl}</small></h2><img class="px" src="${durl('it'+s.item,ICON[s.item])}" alt="" style="width:40px;height:40px"></div><p class="vnote" style="margin:2px 0 8px">${s.d} Needs ${skTag(s.skill)}</p><div class="vrow" style="gap:2px;margin:-4px 0 8px">${DEX.filter(sp=>SP[sp]&&(workOf(sp)[s.skill]||0)>0&&(G.caught[sp]||G.seen[sp])).slice(0,8).map(sp=>`<img class="px" src="${imI(sp)}" alt="${escH(SP[sp].n)}" title="${escH(SP[sp].n)}: ${SKILLS[s.skill]} ${workOf(sp)[s.skill]}" style="width:28px;height:28px">`).join('')}</div>
-     <div class="vrow" style="margin-bottom:8px">${w.map(a=>`<span class="vworker"><img class="px wbob" src="${imI(a.m.sp)}" alt=""><span>${nm(a.m)} Lv ${a.m.lv}<br><small style="font-weight:600">${SKILLS[s.skill]} ${skl(a.m,s.skill)}</small></span><button class="vbtn ghost sm" data-act="rCall" data-i="${G.away.indexOf(a)}" aria-label="Call back ${nm(a.m)}">&times;</button></span>`).join('')}${w.length<stMax(s.id)?`<button class="vbtn ghost sm" data-act="rAdd" data-s="${s.id}">+ Worker (${w.length}/${stMax(s.id)})</button>`:''}</div>
+     <div class="vrow" style="margin-bottom:8px">${w.map(a=>`<span class="vworker"><img class="px wbob" src="${imIm(a.m)}" alt=""><span>${nm(a.m)} Lv ${a.m.lv}<br><small style="font-weight:600">${SKILLS[s.skill]} ${skl(a.m,s.skill)}</small></span><button class="vbtn ghost sm" data-act="rCall" data-i="${G.away.indexOf(a)}" aria-label="Call back ${nm(a.m)}">&times;</button></span>`).join('')}${w.length<stMax(s.id)?`<button class="vbtn ghost sm" data-act="rAdd" data-s="${s.id}">+ Worker (${w.length}/${stMax(s.id)})</button>`:''}</div>
      <div class="vbar tx"><i style="width:${ph?st.carry/(ph*CAP_H)*100:0}%"></i></div><div class="vrow" style="justify-content:space-between;margin-top:6px"><span class="vnote">${ph?`${ph.toFixed(1)} ${ITEM[s.item].n} per hour`:'No workers yet'}</span><button class="vbtn ${ready?'gold':''} sm" data-act="rCollect" data-s="${s.id}" ${ready?'':'disabled'}>Collect ${ready}</button></div>
      ${lvl<5?`<details class="vup"><summary>Upgrade to Lv ${lvl+1} &middot; +1 worker slot, +30% speed</summary><div class="vrow" style="margin:6px 0">${costTxt(uc)}</div><button class="vbtn sm" data-act="rUp" data-s="${s.id}" ${hasAll(uc)?'':'disabled'}>Upgrade</button></details>`:'<p class="vnote" style="margin:8px 0 0">Max level</p>'}</div>`}).join('')}</div>
    <h3 class="vh3">Workbench</h3><table class="vt"><tr><th></th><th>Make</th><th>Needs</th><th></th></tr>${RECIPES.map((r,i)=>`<tr><td><img class="px" src="${durl('it'+r.out,ICON[r.out])}" alt=""></td><td><b>${ITEM[r.out].n}</b><br><span class="vnote">You have ${bag[r.out]||0}</span></td><td>${costTxt(r.need)}</td><td class="n"><span class="vrow" style="justify-content:flex-end;gap:4px"><button class="vbtn sm" data-act="craft" data-i="${i}" data-q="1" ${hasAll(r.need)?'':'disabled'}>Craft</button><button class="vbtn ghost sm" data-act="craft" data-i="${i}" data-q="5" ${hasAll(Object.fromEntries(Object.entries(r.need).map(([k,v])=>[k,v*5])))?'':'disabled'}>&times;5</button></span></td></tr>`).join('')}</table>`};
@@ -1886,11 +1932,11 @@ function aucSync(){const w=Math.floor(Date.now()/AUC_WIN);G.auc=G.auc||{};const 
   G.myAuc=G.myAuc.filter(a=>!a.done)}
 PAGES.auction=()=>{if(gate(AUC_LV))return gate(AUC_LV);aucSync();const A=G.auc,now=Date.now();saveAcc();
   return head('Auction House','Bid on creatures from other trainers')+`<p class="vnote">Trainers of Mossbrook list creatures here. When you bid, your coins are held until you are outbid (they come back) or the auction ends (the creature is yours). New lots arrive every 2 hours. <i>Test version: the other bidders are computer trainers.</i></p>
-   <h3 class="vh3">Currently expiring auctions</h3><table class="vt vauc"><tr><th>Creature</th><th>Seller</th><th>Price</th><th class="n">Ends in</th></tr>${A.list.map(l=>`<tr><td style="text-align:center"><img class="px" src="${imF(l.sp)}" alt="" style="width:64px;height:64px"><br><b>${escH(SP[l.sp].n)}</b><br><span class="vnote">Level ${l.lv}</span></td><td>${l.seller}</td>
+   <h3 class="vh3">Currently expiring auctions</h3><table class="vt vauc"><tr><th>Creature</th><th>Seller</th><th>Price</th><th class="n">Ends in</th></tr>${A.list.map(l=>`<tr><td style="text-align:center"><img class="px" src="${imFm(l)}" alt="" style="width:64px;height:64px"><br><b>${escH(SP[l.sp].n)}</b><br><span class="vnote">Level ${l.lv}</span></td><td>${l.seller}</td>
     <td>${l.sold?'<b>Sold</b>':`<b>Bid:</b> ${fmt(l.bid)} <img class="px" src="${IC.coin}" alt="coins" style="width:14px;height:14px"><br><span class="vnote">${l.top==='you'?'<b style="color:#2a8a3a">You are the top bidder</b>':l.top?'Top bidder: '+l.top:'Starting bid'}</span><br><b>Instant:</b> ${fmt(l.instant)}
      <div class="vrow" style="margin-top:6px;gap:4px"><button class="vbtn sm" data-act="aBid" data-id="${l.id}" ${l.top==='you'?'disabled':''}>Bid ${fmt(Math.round(l.bid*1.08+10))}</button><button class="vbtn ghost sm" data-act="aBuy" data-id="${l.id}">Buy now</button></div>`}</td><td class="n"><span data-end="${l.ends}">${fmtDur(l.ends-now)}</span></td></tr>`).join('')}</table>
-   <h3 class="vh3">Your auctions</h3>${G.myAuc.length?`<table class="vt">${G.myAuc.map((a,i)=>`<tr><td><img class="px" src="${imI(a.m.sp)}" alt=""></td><td><b>${nm(a.m)}</b> Lv ${a.m.lv}</td><td>${a.bid?`Top bid: <b>${fmt(a.bid)}</b> by ${a.bidder}`:`Starting bid ${fmt(a.start)} &middot; no bids yet`}</td><td class="n"><span data-end="${a.ends}">${fmtDur(a.ends-now)}</span></td><td class="n">${a.bid?'':`<button class="vbtn ghost sm" data-act="aCancel" data-i="${i}">Cancel</button>`}</td></tr>`).join('')}</table>`:'<p>You haven\'t set up any auctions.</p>'}
-   <div class="vcard"><h2 class="vpx">Set up an auction</h2><div class="vrow"><button class="vbtn ghost sm" data-act="aPick">${UI.aMon?'Change creature':'Choose a creature'}</button>${UI.aMon?(()=>{const m=(UI.aMon.w==='party'?party:G.box)[UI.aMon.i];return m?`<img class="px" src="${imI(m.sp)}" alt="" style="width:40px;height:40px"><b>${nm(m)}</b> Lv ${m.lv} <span class="vnote">(estimated value ${fmt(valueOf(m.sp,m.lv))})</span>`:''})():''}</div>
+   <h3 class="vh3">Your auctions</h3>${G.myAuc.length?`<table class="vt">${G.myAuc.map((a,i)=>`<tr><td><img class="px" src="${imIm(a.m)}" alt=""></td><td><b>${nm(a.m)}</b> Lv ${a.m.lv}</td><td>${a.bid?`Top bid: <b>${fmt(a.bid)}</b> by ${a.bidder}`:`Starting bid ${fmt(a.start)} &middot; no bids yet`}</td><td class="n"><span data-end="${a.ends}">${fmtDur(a.ends-now)}</span></td><td class="n">${a.bid?'':`<button class="vbtn ghost sm" data-act="aCancel" data-i="${i}">Cancel</button>`}</td></tr>`).join('')}</table>`:'<p>You haven\'t set up any auctions.</p>'}
+   <div class="vcard"><h2 class="vpx">Set up an auction</h2><div class="vrow"><button class="vbtn ghost sm" data-act="aPick">${UI.aMon?'Change creature':'Choose a creature'}</button>${UI.aMon?(()=>{const m=(UI.aMon.w==='party'?party:G.box)[UI.aMon.i];return m?`<img class="px" src="${imIm(m)}" alt="" style="width:40px;height:40px"><b>${nm(m)}</b> Lv ${m.lv} <span class="vnote">(estimated value ${fmt(valueOf(m.sp,m.lv))})</span>`:''})():''}</div>
     <div class="vrow" style="margin-top:10px"><label>Starting bid <input id="aStart" type="number" min="10" value="${UI.aMon?Math.round(valueOf(((UI.aMon.w==='party'?party:G.box)[UI.aMon.i]||{sp:'fluffin'}).sp,((UI.aMon.w==='party'?party:G.box)[UI.aMon.i]||{lv:5}).lv)*.6):100}" style="width:110px;font:inherit;font-size:16px;padding:6px 8px;border:2px solid #9ab8b0;border-radius:8px;min-height:44px"></label>
     <select id="aDur" aria-label="Duration" style="font:inherit;font-size:16px;padding:8px;border:2px solid #9ab8b0;border-radius:8px;min-height:44px"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="180">3 hours</option><option value="360">6 hours</option></select>
     <button class="vbtn gold" data-act="aList" ${UI.aMon?'':'disabled'}>List it</button></div><p class="vnote">Price it near its value or below and someone will likely bid. If nobody bids, the creature comes back to you.</p></div>`};
@@ -1912,8 +1958,8 @@ function tradeSync(){const w=Math.floor(Date.now()/TR_WIN);G.trade=G.trade||{};c
 PAGES.trade=()=>{if(gate(TR_LV))return gate(TR_LV);tradeSync();const T=G.trade,now=Date.now();saveAcc();
   return head('Trade Station','Swap creatures with other trainers')+`<p class="vnote">Trainers post the creature they offer and the species they want in return. New offers every 4 hours. <i>Test version: the other trainers are computer players.</i></p>
    <h3 class="vh3">Public trades</h3><div class="vtrs">${T.offers.map(o=>`<div class="vtr"><img class="px" src="${imI(o.give)}" alt=""><div style="flex:1;min-width:0"><b>${o.who}</b> offers <b>${escH(SP[o.give].n)}</b> Lv ${o.lv}<br><span class="vnote">Wants: ${G.seen[o.want]||G.caught[o.want]?`<b>${escH(SP[o.want].n)}</b>`:'??????????'} (any level)</span></div>${o.done?'<b>Traded</b>':`<button class="vbtn sm" data-act="tOffer" data-id="${o.id}" ${[...party,...G.box].some(m=>m.sp===o.want)?'':'disabled'}>Trade</button>`}</div>`).join('')}</div>
-   <h3 class="vh3">Your trade requests</h3>${G.myTrades.length?`<div class="vtrs">${G.myTrades.map((r,i)=>{const ready=now>=r.ready;return`<div class="vtr"><img class="px" src="${imI(r.m.sp)}" alt=""><div style="flex:1;min-width:0">You offer <b>${nm(r.m)}</b> Lv ${r.m.lv} for <b>${escH(SP[r.want].n)}</b><br><span class="vnote">${ready?`<b style="color:#2a8a3a">${r.who} accepted your trade!</b>`:'Waiting for a trainer to accept...'}</span></div>${ready?`<button class="vbtn gold sm" data-act="tClaim" data-i="${i}">Receive</button>`:`<button class="vbtn ghost sm" data-act="tCancel" data-i="${i}">Cancel</button>`}</div>`}).join('')}</div>`:'<p>You have no open trade requests.</p>'}
-   <div class="vcard" style="margin-top:12px"><h2 class="vpx">Set up a new trade</h2><div class="vrow"><button class="vbtn ghost sm" data-act="tPick">${UI.tMon?'Change creature':'Choose what you offer'}</button>${UI.tMon?(()=>{const m=(UI.tMon.w==='party'?party:G.box)[UI.tMon.i];return m?`<img class="px" src="${imI(m.sp)}" alt="" style="width:40px;height:40px"><b>${nm(m)}</b> Lv ${m.lv}`:''})():''}</div>
+   <h3 class="vh3">Your trade requests</h3>${G.myTrades.length?`<div class="vtrs">${G.myTrades.map((r,i)=>{const ready=now>=r.ready;return`<div class="vtr"><img class="px" src="${imIm(r.m)}" alt=""><div style="flex:1;min-width:0">You offer <b>${nm(r.m)}</b> Lv ${r.m.lv} for <b>${escH(SP[r.want].n)}</b><br><span class="vnote">${ready?`<b style="color:#2a8a3a">${r.who} accepted your trade!</b>`:'Waiting for a trainer to accept...'}</span></div>${ready?`<button class="vbtn gold sm" data-act="tClaim" data-i="${i}">Receive</button>`:`<button class="vbtn ghost sm" data-act="tCancel" data-i="${i}">Cancel</button>`}</div>`}).join('')}</div>`:'<p>You have no open trade requests.</p>'}
+   <div class="vcard" style="margin-top:12px"><h2 class="vpx">Set up a new trade</h2><div class="vrow"><button class="vbtn ghost sm" data-act="tPick">${UI.tMon?'Change creature':'Choose what you offer'}</button>${UI.tMon?(()=>{const m=(UI.tMon.w==='party'?party:G.box)[UI.tMon.i];return m?`<img class="px" src="${imIm(m)}" alt="" style="width:40px;height:40px"><b>${nm(m)}</b> Lv ${m.lv}`:''})():''}</div>
     <div class="vrow" style="margin-top:10px"><label>You want <select id="tWant" style="font:inherit;font-size:16px;padding:8px;border:2px solid #9ab8b0;border-radius:8px;min-height:44px">${DEX.filter(sp=>SP[sp]&&(G.seen[sp]||G.caught[sp])).map(sp=>`<option value="${sp}">${escH(SP[sp].n)}</option>`).join('')}</select></label><button class="vbtn gold" data-act="tPost" ${UI.tMon?'':'disabled'}>Post trade</button></div><p class="vnote">You can ask for any species you have seen. A trainer usually answers within an hour.</p></div>`};
 ACT.tOffer=d=>{tradeSync();const o=G.trade.offers.find(x=>x.id===d.id);if(!o||o.done)return;pickMon(`Give which ${SP[o.want].n}?`,m=>m.sp===o.want,(w,i)=>{const mine=takeMon(w,i);if(!mine)return;o.done=true;const got=mk(o.give,o.lv);const to=giveMon(got);sfx('catch');checkMedals();saveAcc();render();toast(`You traded ${nm(mine)} for ${nm(got)}! It went to your ${to}.`,'gold')})};
 ACT.tPick=()=>pickMon('Offer which creature?',()=>true,(w,i)=>{UI.tMon={w,i};render()});
@@ -1966,16 +2012,16 @@ const _useOn2=ACT.useOn;ACT.useOn=d=>{const m=party[+d.i];_useOn2(d);if(ITEM[d.i
 
 /* ================= REST HOUSE (timed) ================= */
 const REST_FULL=30;
-function restMs(m){const miss=(m.mhp-Math.max(0,m.hp))/m.mhp,pp=m.moves.some(s=>MV[s.id]&&s.pp<MV[s.id].pp);if(miss<=0&&!pp)return 0;return Math.max(pp&&miss<.17?5:1,Math.round(REST_FULL*miss))*60000}
+function restMs(m){const miss=(m.mhp-Math.max(0,m.hp))/m.mhp,pp=m.moves.some(s=>MV[s.id]&&s.pp<MV[s.id].pp)||!!m.status;if(miss<=0&&!pp)return 0;return Math.max(pp&&miss<.17?5:1,Math.round(REST_FULL*miss))*60000}
 const restFrac=a=>clamp((Date.now()-a.job.start)/(a.job.end-a.job.start),0,1);
 function restHp(a){return Math.floor(a.job.hp0+(a.m.mhp-a.job.hp0)*restFrac(a))}
 function backFromRest(a){const arr=a.job.from==='party'&&party.length<6?party:G.box;a.m.st={atk:0,def:0};arr.push(a.m)}
-function settleRest(){if(!G||!G.away)return;const now=Date.now();for(const a of G.away.slice())if(a.job.t==='rest'&&now>=a.job.end){a.m.hp=a.m.mhp;a.m.moves.forEach(s=>{if(MV[s.id])s.pp=MV[s.id].pp});G.away.splice(G.away.indexOf(a),1);backFromRest(a);toast(`${nm(a.m)} is fully rested!`)}}
+function settleRest(){if(!G||!G.away)return;const now=Date.now();for(const a of G.away.slice())if(a.job.t==='rest'&&now>=a.job.end){a.m.hp=a.m.mhp;a.m.status=null;a.m.sleep=0;a.m.moves.forEach(s=>{if(MV[s.id])s.pp=MV[s.id].pp});G.away.splice(G.away.indexOf(a),1);backFromRest(a);toast(`${nm(a.m)} is fully rested!`)}}
 const _render=render;render=function(){if(G&&!battleOn)settleRest();_render()};
 PAGES.rest=()=>{G.away=G.away||[];const resting=G.away.filter(a=>a.job.t==='rest'),now=Date.now();const cand=[];party.forEach((m,i)=>{if(restMs(m))cand.push(['party',i,m])});G.box.forEach((m,i)=>{if(restMs(m))cand.push(['box',i,m])});
   return head('Rest House','A warm bed and a hot meal')+`<div class="vcard"><p style="margin:0">Leave tired creatures here to recover their HP and PP. A creature with no HP left needs <b>${REST_FULL} minutes</b> to recover fully; lightly hurt ones are quicker. Resting creatures can't battle or explore until they're back. Potions still heal instantly.</p></div>
-   <h3 class="vh3">Resting now</h3>${resting.length?`<div class="vtrs">${resting.map(a=>{const hp=restHp(a);return`<div class="vtr"><img class="px" src="${imI(a.m.sp)}" alt=""><div style="flex:1;min-width:0"><b>${nm(a.m)}</b> Lv ${a.m.lv}<div class="vbar" style="margin:4px 0"><i class="${hpCls(hp,a.m)}" style="width:${hp/a.m.mhp*100}%"></i></div><span class="vnote">Fully rested in <b data-end="${a.job.end}">${fmtDur(a.job.end-now)}</b></span></div><button class="vbtn ghost sm" data-act="restBack" data-i="${G.away.indexOf(a)}">Take back now</button></div>`}).join('')}</div><p class="vnote">Taking a creature back early keeps only the HP it has recovered so far.</p>`:'<p>Nobody is resting right now.</p>'}
-   <h3 class="vh3">Who needs a rest?</h3>${cand.length?`<table class="vt">${cand.map(([w,i,m])=>`<tr><td><img class="px" src="${imI(m.sp)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}<br><span class="vnote">${w==='party'?'In your party':'In storage'} &middot; HP ${Math.max(0,m.hp)}/${m.mhp}</span></td><td style="width:28%">${hpb(m)}</td><td class="n">${Math.round(restMs(m)/60000)} min</td><td class="n"><button class="vbtn sm" data-act="restOne" data-w="${w}" data-i="${i}">Rest</button></td></tr>`).join('')}</table>
+   <h3 class="vh3">Resting now</h3>${resting.length?`<div class="vtrs">${resting.map(a=>{const hp=restHp(a);return`<div class="vtr"><img class="px" src="${imIm(a.m)}" alt=""><div style="flex:1;min-width:0"><b>${nm(a.m)}</b> Lv ${a.m.lv}<div class="vbar" style="margin:4px 0"><i class="${hpCls(hp,a.m)}" style="width:${hp/a.m.mhp*100}%"></i></div><span class="vnote">Fully rested in <b data-end="${a.job.end}">${fmtDur(a.job.end-now)}</b></span></div><button class="vbtn ghost sm" data-act="restBack" data-i="${G.away.indexOf(a)}">Take back now</button></div>`}).join('')}</div><p class="vnote">Taking a creature back early keeps only the HP it has recovered so far.</p>`:'<p>Nobody is resting right now.</p>'}
+   <h3 class="vh3">Who needs a rest?</h3>${cand.length?`<table class="vt">${cand.map(([w,i,m])=>`<tr><td><img class="px" src="${imIm(m)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}<br><span class="vnote">${w==='party'?'In your party':'In storage'} &middot; HP ${Math.max(0,m.hp)}/${m.mhp}</span></td><td style="width:28%">${hpb(m)}</td><td class="n">${Math.round(restMs(m)/60000)} min</td><td class="n"><button class="vbtn sm" data-act="restOne" data-w="${w}" data-i="${i}">Rest</button></td></tr>`).join('')}</table>
     ${cand.filter(c=>c[0]==='party').length>1?'<div style="margin-top:10px"><button class="vbtn gold" data-act="restParty">Rest the whole party</button></div>':''}`:'<p>All your creatures are in top shape!</p>'}`};
 function startRest(w,i){const arr=w==='party'?party:G.box,m=arr[i];if(!m)return null;const ms=restMs(m);if(!ms)return null;arr.splice(i,1);const now=Date.now();G.away=G.away||[];G.away.push({m,job:{t:'rest',start:now,end:now+ms,hp0:Math.max(0,m.hp),from:w}});return m}
 ACT.restOne=d=>{const m=startRest(d.w,+d.i);if(!m)return;sfx('heal');saveAcc();render();toast(`${nm(m)} is resting.`)};
@@ -1997,7 +2043,7 @@ const _login=login;login=function(k){const r=_login(k);if(r)boxInit();return r};
 PAGES.boxes=()=>{boxInit();const n=G.boxes.length;let cur=clamp(UI.bx||0,0,n-1);UI.bx=cur;const B0=G.boxes[cur];
   const mons=G.box.map((m,i)=>[m,i]).filter(([m])=>m.bx===cur);
   return head('Storage Boxes','Your creatures waiting at home')+`<div class="vbox"><div class="vboxmain"><div class="vboxhead"><button data-act="bxGo" data-d="-1" aria-label="Previous box">&lArr;</button><b class="vpx">${escH(B0.n)}</b><button data-act="bxGo" data-d="1" aria-label="Next box">&rArr;</button></div>
-   <div class="vboxgrid">${Array.from({length:Math.max(BOX_CAP,mons.length)},(_,k)=>{const e=mons[k];return e?`<button class="${e[0].hp<=0?'fnt':''}" data-act="mon" data-w="box" data-i="${e[1]}" title="${escH(nm(e[0]))} Lv ${e[0].lv}"><img class="px" src="${imI(e[0].sp)}" alt="${escH(nm(e[0]))}"><small>Lv ${e[0].lv}</small></button>`:'<span></span>'}).join('')}</div>
+   <div class="vboxgrid">${Array.from({length:Math.max(BOX_CAP,mons.length)},(_,k)=>{const e=mons[k];return e?`<button class="${e[0].hp<=0?'fnt':''}" data-act="mon" data-w="box" data-i="${e[1]}" title="${escH(nm(e[0]))} Lv ${e[0].lv}"><img class="px" src="${imIm(e[0])}" alt="${escH(nm(e[0]))}"><small>Lv ${e[0].lv}</small></button>`:'<span></span>'}).join('')}</div>
    <div class="vboxfoot">${mons.length}/${BOX_CAP} creatures &middot; tap a creature for details</div></div>
    <div class="vboxside"><b class="vpx" style="font-size:20px">Select a box:</b><a href="#party">PARTY (${party.length}/6)</a>${G.boxes.map((b,i)=>`<button class="${i===cur?'on':''}" data-act="bxSel" data-i="${i}">${escH(b.n)} (${boxCount(i)}/${BOX_CAP})</button>`).join('')}</div></div>
    <div class="vtwo" style="margin-top:14px"><div class="vcard"><h2 class="vpx">Deposit</h2><p>Move a creature from your party into <b>${escH(B0.n)}</b>.</p><button class="vbtn" data-act="bxDep" ${party.length>1&&boxCount(cur)<BOX_CAP?'':'disabled'}>Choose from party</button>${party.length<2?'<p class="vnote">Your party must keep at least one creature.</p>':''}</div>
@@ -2013,6 +2059,59 @@ Object.assign(ACT,{
   mvBox:d=>{const{i}=UI.open,m=G.box[i],k=+($('mvBoxSel')||{}).value;if(!m||isNaN(k)||k===m.bx)return;if(boxCount(k)>=BOX_CAP)return toast('That box is full.','bad');m.bx=k;saveAcc();closeModal();render();toast(`${nm(m)} moved to ${G.boxes[k].n}.`)}});
 const _monModal=monModal;monModal=function(where,i){_monModal(where,i);if(where!=='box'||!G.box[i])return;boxInit();const m=G.box[i];const row=document.createElement('div');row.className='vrow';row.style.marginTop='10px';
   row.innerHTML=`<label class="vrow" style="gap:6px"><b>Move to</b><select id="mvBoxSel" style="font:inherit;font-size:16px;padding:6px;border:2px solid #9ab8b0;border-radius:8px;min-height:40px">${G.boxes.map((b,k)=>`<option value="${k}" ${k===m.bx?'selected':''}>${escH(b.n)} (${boxCount(k)}/${BOX_CAP})</option>`).join('')}</select></label><button class="vbtn ghost sm" data-act="mvBox">Move</button><span class="vnote">Now in ${escH(G.boxes[m.bx].n)}</span>`;$('vmbody').appendChild(row)};
+
+/* ================= EGGS, DAYCARE ================= */
+const EGG_MAX=6,DAY_LV=3,EGG_PASSIVE=25;
+const eggNeed=sp=>1200+(255-(SP[sp]?SP[sp].cr:120))*10;
+function baseForm(sp){for(let k=0;k<5;k++){const p=Object.keys(SP).find(x=>(SP[x].evo||[]).some(e=>e.to===sp));if(!p)break;sp=p}return sp}
+const EGGIMG={};function eggImg(sp){const t=SP[sp]?SP[sp].t:'normal';if(!EGGIMG[t]){const c=TYPES[t][1];EGGIMG[t]=pix(32,['#f4ecd8','#d8ccb0','#ffffff',c,shade(c,-.3)],h=>{h.e(16,18,10,13,'#d8ccb0');h.e(15.5,17,9,12,'#f4ecd8');h.e(12,11,2.5,3.5,'#ffffff');h.e(19,13,3,2.5,c);h.e(13,22,2.5,2,c);h.e(20,24,2,1.5,shade(c,-.3));h.e(11,17,1.5,1.5,shade(c,-.3))},{outline:'#5a4a30'}).toDataURL()}return EGGIMG[t]}
+function addEHP(n){if(!G||!G.eggs)return;for(const e of G.eggs)e.ehp=Math.min(e.need,e.ehp+n)}
+function eggTick(){if(!G)return;G.eggs=G.eggs||[];const now=Date.now();for(const e of G.eggs){const m=(now-(e.t||now))/6e4;if(m>0)e.ehp=Math.min(e.need,e.ehp+m*EGG_PASSIVE);e.t=now}}
+function newEgg(sp,from){G.eggs=G.eggs||[];if(G.eggs.length>=EGG_MAX)return false;G.eggs.push({sp:baseForm(sp),ehp:0,need:eggNeed(baseForm(sp)),t:Date.now(),from});return true}
+const _render2=render;render=function(){if(G&&!battleOn){eggTick();daySettle()}_render2()};
+const _runBattle=runBattle;runBattle=async function(...a){const r=await _runBattle(...a);addEHP(r.r==='win'?60:r.r==='caught'?45:20);return r};
+const _explore=explore;explore=async function(id){addEHP(15);return _explore(id)};
+
+PAGES.eggs=()=>{G.eggs=G.eggs||[];const now=Date.now();
+  return head('Your Eggs','Keep them warm and they will hatch')+`<p>Eggs warm up over time (even while you're away) and hatch faster when you battle, catch and explore with them in your basket. You can carry up to ${EGG_MAX} eggs. Get eggs from the <a href="#daycare">Daycare</a> and, now and then, from the Professor's daily gift.</p>
+   ${G.eggs.length?`<div class="vgrid">${G.eggs.map((e,i)=>{const ready=e.ehp>=e.need,mins=Math.ceil((e.need-e.ehp)/EGG_PASSIVE);return`<div class="vmon vegg ${ready?'ready':''}"><img class="px ${ready?'shake':''}" src="${eggImg(e.sp)}" alt="Egg"><div class="nm">EGG</div><div class="meta">EHP: ${fmt(Math.floor(e.ehp))}/${fmt(e.need)}</div><div class="vbar tx"><i style="width:${e.ehp/e.need*100}%"></i></div>
+     <div style="margin-top:6px">${ready?`<button class="vbtn gold sm" data-act="hatch" data-i="${i}">Hatch!</button>`:`<span class="vnote">About ${mins<60?mins+' min':Math.round(mins/6)/10+' h'} left on its own</span>`}</div></div>`}).join('')}${Array.from({length:EGG_MAX-G.eggs.length},()=>'<div class="vempty">Empty nest</div>').join('')}</div>`:`<div class="vcard">You have no eggs yet. Leave two creatures at the <a href="#daycare">Daycare</a> and see what happens!</div>`}`};
+ACT.hatch=async d=>{const i=+d.i,e=G.eggs[i];if(!e||e.ehp<e.need||busy)return;busy=true;G.eggs.splice(i,1);
+  const m=mk(e.sp,5);m.shiny=Math.random()<1/128;const to=giveMon(m);G.stats.hatched=(G.stats.hatched||0)+1;if(m.shiny){G.shinyDex=G.shinyDex||{};G.shinyDex[m.sp]=1}gainTXP(10);checkMedals();saveAcc();
+  modal(`<div style="text-align:center"><img id="hatchImg" class="px shake" src="${eggImg(e.sp)}" alt="" style="width:128px;height:128px"><p id="hatchTxt" style="font-weight:700">Oh? The egg is moving!</p></div>`);audio();sfx('shake');await sleep(700);sfx('shake');await sleep(700);sfx('pop');
+  const im=$('hatchImg');if(im){im.classList.remove('shake');im.src=imFm(m);im.style.width=im.style.height='160px';im.classList.add('pop')}cry(m.sp);if(m.shiny)sfx('catch');
+  const t=$('hatchTxt');if(t)t.innerHTML=`${m.shiny?'<b style="color:#c89a00">★ A shiny one! ★</b><br>':''}<b>${escH(nm(m))}</b> hatched from the egg! It went to your ${escH(to)}.<br><span class="vnote">${NATN[m.nat]} nature &middot; Lv ${m.lv}</span>`;busy=false;render();show('vmodal')};
+
+/* daycare */
+function compat(a,b){if(!a||!b)return 0;if(baseForm(a.sp)===baseForm(b.sp))return .5;if(SP[a.sp].t===SP[b.sp].t)return .3;return .12}
+function daySettle(){if(!G)return;const D=G.daycare=G.daycare||{slots:[],last:Date.now(),egg:null};const now=Date.now(),hrs=(now-D.last)/3.6e6;if(hrs<=0)return;
+  for(const s of D.slots){const before=s.m.lv;levelSilent(s.m,Math.round(hrs*25*Math.max(5,s.m.lv)));s.gain=(s.gain||0)+(s.m.lv-before)}
+  if(D.slots.length===2&&!D.egg){const ticks=Math.floor((now-(D.eggT||D.last))/9e5);if(ticks>0){const p=compat(D.slots[0].m,D.slots[1].m);for(let k=0;k<ticks;k++)if(Math.random()<p){D.egg=(Math.random()<.5?D.slots[0]:D.slots[1]).m.sp;break}D.eggT=(D.eggT||D.last)+ticks*9e5}}else D.eggT=now;
+  D.last=now}
+PAGES.daycare=()=>{if(gate(DAY_LV))return gate(DAY_LV);daySettle();const D=G.daycare;const c=compat(D.slots[0]&&D.slots[0].m,D.slots[1]&&D.slots[1].m);
+  const talk=D.slots.length<2?'Leave two creatures with me and I will look after them.':c>=.5?'The two seem to get along very well!':c>=.3?'The two seem to get along.':"The two don't seem to like each other much.";
+  return head('Daycare','We raise them with love')+`<div class="vtalk"><div class="bub"><p><b>Daycare lady:</b> ${talk}</p><p class="vnote" style="margin:0">Creatures here slowly gain experience. Two creatures together may leave an egg &ndash; more likely if they are the same species, or at least the same type. Picking a creature up costs 100 coins plus 25 for each level it gained.</p></div><img class="px deco" src="${eggImg('fluffin')}" alt="" style="width:110px;height:110px"></div>
+   ${D.egg?`<div class="vcard vrow" style="background:#fff8e0;border-color:#e8c860"><img class="px shake" src="${eggImg(D.egg)}" alt="" style="width:56px;height:56px"><div style="flex:1"><b>We found an egg!</b><br><span class="vnote">Your two creatures left it for you.</span></div><button class="vbtn gold" data-act="dayEgg" ${(G.eggs||[]).length<EGG_MAX?'':'disabled'}>Take the egg</button></div>${(G.eggs||[]).length>=EGG_MAX?'<p class="vnote">Your egg basket is full. Hatch some eggs first.</p>':''}`:''}
+   <div class="vtwo">${[0,1].map(k=>{const s=D.slots[k];return s?`<div class="vcard vrow"><img class="px" src="${imIm(s.m)}" alt="" style="width:64px;height:64px;background:var(--mint);border-radius:10px"><div style="flex:1"><b>${escH(nm(s.m))}</b> Lv ${s.m.lv} ${chip(SP[s.m.sp].t)}<br><span class="vnote">Gained ${s.gain||0} level${s.gain===1?'':'s'} here</span></div><button class="vbtn ghost sm" data-act="dayOut" data-k="${k}">Pick up &middot; ${100+25*(s.gain||0)}</button></div>`
+     :`<div class="vcard vempty" style="min-height:96px"><button class="vbtn sm" data-act="dayIn">Leave a creature</button></div>`}).join('')}</div>`};
+Object.assign(ACT,{
+  dayIn:()=>{daySettle();if(G.daycare.slots.length>=2)return;pickMon('Leave which creature at the Daycare?',m=>m.hp>0,(w,i)=>{if(G.daycare.slots.length>=2)return;if(w==='party'&&party.length<2)return;const m=takeMon(w,i);daySettle();G.daycare.slots.push({m,gain:0});G.daycare.eggT=Date.now();saveAcc();render();toast(`${nm(m)} is staying at the Daycare.`)})},
+  dayOut:d=>{daySettle();const s=G.daycare.slots[+d.k];if(!s)return;const fee=100+25*(s.gain||0);if(G.money<fee)return toast(`You need ${fee} coins.`,'bad');G.money-=fee;G.daycare.slots.splice(+d.k,1);const to=giveMon(s.m);saveAcc();render();toast(`${nm(s.m)} came back to your ${to}.`);if(party.includes(s.m))evolveStandalone([s.m])},
+  dayEgg:()=>{daySettle();const D=G.daycare;if(!D.egg)return;if(!newEgg(D.egg,'daycare'))return toast('Your egg basket is full.','bad');D.egg=null;D.eggT=Date.now();sfx('ok');saveAcc();render();toast('You received an egg! Find it under Home → Your Eggs.','gold')}});
+/* lab gift may include an egg */
+const _gift=ACT.gift;ACT.gift=()=>{const was=G.lastGift===today();_gift();if(was||G.lastGift!==today())return;if(Math.random()<.3){const pool=[...new Set(ZONES.filter(z=>G.tlv>=z.lv).flatMap(z=>z.pool.map(p=>baseForm(p[0]))))].filter(sp=>SP[sp]);if(pool.length&&newEgg(pool[rnd(pool.length)],'gift')){saveAcc();render();toast('The Professor also handed you a Mystery Egg!','gold')}}};
+
+/* cure herb + status in bag */
+PRICES.cure=150;SELL.cure=60;SHOPTABS.find(t=>t.k==='med').ids.push('cure');bagTabs[0].ids.push('cure');RECIPES.push({out:'cure',q:1,need:{berry:3,wool:1}});
+useModal=function(id){const it=ITEM[id];modal(`<h2 class="vpx" style="margin:0 0 10px;color:var(--line)">Use ${it.n} on&hellip;</h2><table class="vt">${party.map((m,i)=>{const ok=it.k==='treat'?m.lv<100:it.k==='cure'?!!(m.status&&m.hp>0):it.k==='revive'?m.hp<=0:(m.hp>0&&m.hp<m.mhp);
+  return`<tr><td><img class="px" src="${imIm(m)}" alt=""></td><td><b>${escH(nm(m))}</b> Lv ${m.lv}${m.status&&m.hp>0?` <span class="vchip vpx" style="background:${STN[m.status][1]}">${STN[m.status][0]}</span>`:''}<br><span class="vnote">HP ${m.hp}/${m.mhp}</span></td><td style="width:35%">${hpb(m)}</td><td class="n"><button class="vbtn sm" data-act="useOn" data-id="${id}" data-i="${i}" ${ok?'':'disabled'}>Use</button></td></tr>`}).join('')}</table>`)};
+const _useOn3=ACT.useOn;ACT.useOn=d=>{const it=ITEM[d.id];if(it.k!=='cure')return _useOn3(d);const m=party[+d.i];if(!m||!m.status||!(bag[d.id]>0))return;bag[d.id]--;m.status=null;m.sleep=0;sfx('heal');saveAcc();closeModal();render();toast(`${nm(m)} is cured!`)};
+/* wiring */
+HOMEL.splice(2,0,['eggs','Your Eggs','egg']);IC.egg=eggImg('normal');
+const _townL2=townL;townL=function(){const t=_townL2();t.splice(3,0,['daycare','Daycare','egg',DAY_LV]);return t};
+const _group2=group;group=function(r){if(r==='daycare')return'town';return _group2(r)};
+MEDALS.push({id:'hatch',n:'First Hatch',d:'Hatch an egg.',ok:()=>(G.stats.hatched||0)>=1},{id:'shiny',n:'Shiny Hunter',d:'Own a shiny creature.',ok:()=>cnt(G.shinyDex)>=1});
+const _gm2=giveMon;giveMon=function(m){if(m.shiny){G.shinyDex=G.shinyDex||{};G.shinyDex[m.sp]=1}return _gm2(m)};
 
 /* ---------- shell ---------- */
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;if(touch)document.body.classList.add('touch');
