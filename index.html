@@ -258,6 +258,22 @@ table.vt{width:100%;border-collapse:collapse;font-size:14px}
 .vst{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.vst .vcard{margin:0}
 .vworker{display:inline-flex;align-items:center;gap:4px;background:var(--mint);border-radius:8px;padding:2px 2px 2px 6px;font-size:12px;font-weight:700}.vworker img{width:32px;height:32px}
 .vauc td{vertical-align:top}
+.vbox{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:8px}
+.vboxmain{background:#9fb3e0;border:3px solid #2a3a7a;border-radius:10px;overflow:hidden}
+.vboxhead{display:flex;align-items:center;justify-content:space-between;background:#16245a;color:#fff;padding:4px 8px}.vboxhead b{font-size:22px}
+.vboxhead button{background:none;border:0;color:#fff;font-size:24px;min-width:44px;min-height:40px;cursor:pointer}
+.vboxgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px;background:repeating-linear-gradient(0deg,#a9bce6 0 22px,#9fb3e0 22px 44px)}
+.vboxgrid>*{aspect-ratio:1;border-radius:8px}.vboxgrid span{background:rgba(255,255,255,.18)}
+.vboxgrid button{background:rgba(255,255,255,.55);border:2px solid transparent;cursor:pointer;display:grid;place-items:center;padding:0;position:relative}.vboxgrid button:hover,.vboxgrid button:focus-visible{border-color:#16245a;outline:none}
+.vboxgrid img{width:80%;height:80%}.vboxgrid small{position:absolute;bottom:1px;right:4px;font-size:10px;font-weight:800;color:#16245a}.vboxgrid .fnt{background:rgba(240,160,150,.6)}
+.vboxfoot{background:#7088c8;color:#fff;text-align:center;font-weight:700;font-size:13px;padding:6px}
+.vboxside{background:#7088c8;border:3px solid #2a3a7a;border-radius:10px;padding:10px;display:grid;gap:4px;align-content:start;color:#fff}
+.vboxside a,.vboxside button{color:#fff!important;font:inherit;font-weight:700;font-size:13px;text-align:left;background:none;border:0;padding:6px 8px;border-radius:6px;cursor:pointer;text-decoration:none;min-height:36px}
+.vboxside .on,.vboxside button:hover{background:#16245a}
+.vcost{display:inline-flex;align-items:center;gap:4px;background:var(--mint);border-radius:6px;padding:2px 8px 2px 2px;font-size:12px;font-weight:700}.vcost img{width:22px;height:22px}.vcost.no{background:#f6e0dc;color:#a03020}
+.vup{margin-top:8px}.vup summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--teal);min-height:32px;display:flex;align-items:center}
+.vlockst{background:#f2f4f2;border-style:dashed}
+.wbob{animation:wbob .7s steps(2) infinite}@keyframes wbob{50%{transform:translateY(-3px)}}
 @media (max-width:760px){
   #vwrap{grid-template-columns:minmax(0,1fr)}
   #vside{border-right:0;border-bottom:2px solid var(--mint2);display:flex;overflow-x:auto;gap:4px;padding:8px}
@@ -270,6 +286,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:14px}
   .vlogo{font-size:34px}.vlogo small{font-size:14px}#vtabs a{font-size:18px}#vban{height:140px}
   .vph h1{font-size:30px}
   .vempty{min-height:110px}
+  .vbox{grid-template-columns:minmax(0,1fr)}.vboxside{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.vboxside>b{grid-column:1/-1}
   .vslot{grid-template-columns:repeat(3,72px)}.vslot .reel{height:84px}.vslot img{width:56px;height:56px}.vnum{font-size:72px}.vmach{grid-template-columns:repeat(2,minmax(0,1fr))}
   .vbadges{grid-template-columns:repeat(4,minmax(0,1fr))}.vtr{flex-wrap:wrap}.vtr .vbtn{margin-left:auto}
   .ved,.vpe{grid-template-columns:minmax(0,1fr)}.vedlist{max-height:220px}.vedf{grid-template-columns:minmax(0,1fr)}.vstats4{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -886,7 +903,7 @@ async function throwBall(id){
     b.a=.75;stopMusic();setTimeout(()=>{audio();SFX.catch()},200);await sleep(900);
     await say(`Gotcha! ${nm(w)} was caught!`);
     w.st={atk:0,def:0};B.result='caught';G.caught[w.sp]=1;G.seen[w.sp]=1;G.stats.catches++;
-    if(party.length<6){party.push(w);await say(`${nm(w)} joined your party!`)}else{G.box.push(w);await say(`Your party is full. ${nm(w)} was sent to storage.`)}
+    if(party.length<6){party.push(w);await say(`${nm(w)} joined your party!`)}else{storeMon(w,true);await say(`Your party is full. ${nm(w)} was sent to ${G.boxes[w.bx].n}.`)}
     S.balls=[];boxOn('e',false);save();return 'end'}
   sfx('pop');S.balls=[];burst(tx,ty,['#ffffff'],10,60);S.enemy.vis=true;await tween(260,p=>S.enemy.scale=p);S.enemy.white=false;
   await say(['Oh no! The creature broke free!','Aww! It appeared to be caught!','Argh! Almost had it!','Shoot! It was so close, too!'][n]);return null}
@@ -939,7 +956,7 @@ async function bagScreen(inBattle){
     if(typeof r==='string'){pk=(pk+(r==='pk:r'?1:POCKETS.length-1))%POCKETS.length;if(B)B.pk=pk;continue}
     if(r<0||r>=ids.length){show('bag',false);return null}
     const id=ids[r],it=ITEM[id];
-    if(it.k==='ball'){if(!inBattle){sfx('err');desc(id,"You can't use that here.");await sleep(1100);continue}if(B&&B.trainer){sfx('err');desc(id,"You can't catch another trainer's creature!");await sleep(1300);continue}show('bag',false);return{id}}
+    if(it.k==='ball'){if(!inBattle){sfx('err');desc(id,"You can't use that here.");await sleep(1100);continue}if(B&&B.trainer){sfx('err');desc(id,"You can't catch another trainer's creature!");await sleep(1300);continue}if(party.length>=6&&freeBox()<0){sfx('err');desc(id,'Your party and all boxes are full! Buy a new box first.');await sleep(1500);continue}show('bag',false);return{id}}
     const t=await partyScreen('item',id);if(t<0)continue;show('bag',false);return{id,t}}}
 
 let held=[];
@@ -1059,7 +1076,7 @@ async function runBattle(spec,kind,label){
 /* ---------- pages ---------- */
 const PAGES={};
 const head=(t,s)=>`<div class="vph"><h1 class="vpx">${t}</h1></div><p class="vsub">${s}</p>`;
-const HOMEL=[['news','News','news'],['party','Your Party','party'],['boxes','Storage Box','box'],['bag','Item Bag','bag'],['catalog','Catalog','book'],['profile','Trainer Card','medal']];
+const HOMEL=[['news','News','news'],['party','Your Party','party'],['boxes','Storage Boxes','box'],['bag','Item Bag','bag'],['catalog','Catalog','book'],['profile','Trainer Card','medal']];
 function townL(){return[['lab',"Professor's Lab",'lab',1],['shop','Item Shop','shop',1],['rest','Rest House','rest',1],['gyms','Gym Hall','medal',2],['league','Summit League','z_peak',17],...ZONES.map(z=>['zone-'+z.id,z.n,z.ic,z.lv])]}
 function group(r){if(r.startsWith('creator'))return 'creator';if(r==='settings')return 'settings';if(r==='profile')return 'trainer';if(['lab','shop','rest','gyms','league'].includes(r)||r.startsWith('zone-'))return 'town';return 'home'}
 function sideHTML(gr,r){
@@ -1793,23 +1810,48 @@ ACT.expCollect=d=>{const a=G.away[+d.i];if(!a||a.job.t!=='exp'||Date.now()<a.job
    <div class="vrow" style="justify-content:center;margin-top:10px"><button class="vbtn" data-act="expResend">Resend</button><button class="vbtn ghost" data-act="closeModal">Close</button></div></div>`)};
 ACT.expResend=()=>{const r=UI.resend;closeModal();if(!r)return;const arr=r.w==='party'?party:G.box,i=arr.indexOf(r.uid);if(i<0)return;UI.expMon={w:r.w,i};UI.expArea=r.a;UI.expDur=r.min;ACT.expStart()};
 
-/* ---------- RANCH (creatures at work) ---------- */
-const RANCH_LV=4,ST_MAX=3,CAP_H=12;
-const STATIONS=[{id:'orchard',n:'Berry Orchard',types:['grass','water'],item:'berry',rate:2.5,d:'Grass and water creatures tend the berry bushes.'},{id:'mill',n:'Wool Mill',types:['normal','wind'],item:'wool',rate:1.5,d:'Fluffy and breezy creatures spin soft wool.'},
- {id:'mine',n:'Ore Mine',types:['rock','fire','shadow'],item:'ore',rate:1,d:'Tough creatures dig for shiny ore.'},{id:'shed',n:'Capsule Workshop',types:['electric'],item:'cap',rate:.8,d:'Electric creatures power the capsule press.'}];
-const stOf=id=>{G.ranch=G.ranch||{};return G.ranch[id]||(G.ranch[id]={last:Date.now(),carry:0})};
+/* ---------- BASE CAMP (Palworld-style work) ---------- */
+const RANCH_LV=4,CAP_H=12;
+Object.assign(ITEM,{wood:{n:'Wood',d:'Logs chopped at the Lumber Camp. Used for crafting and building.',k:'mat'},stone:{n:'Stone',d:'Rocks broken at the Quarry. Used for crafting and building.',k:'mat'},gold:{n:'Gold Nugget',d:'A shiny nugget from the Gold Mine. Valuable for crafting.',k:'mat'}});
+Object.assign(SELL,{wood:6,stone:8,gold:90});bagTabs[bagTabs.length-1].ids.unshift('wood','stone','gold');
+ICON.wood=pix(24,['#6a4224','#8a5a34','#c89a6a','#e8c890'],h=>{h.r(3,9,16,8,'#6a4224');h.r(3,10,16,6,'#8a5a34');h.e(19,13,3,4,'#c89a6a');h.e(19,13,1.5,2,'#e8c890');h.r(6,12,8,1,'#6a4224');h.r(4,4,14,5,'#6a4224');h.r(4,5,14,3,'#8a5a34');h.e(18,6.5,2,2.5,'#c89a6a')});
+ICON.stone=pix(24,['#5a5650','#8a857c','#b4aea2','#d8d2c6'],h=>{h.p([[3,19],[5,10],[11,6],[18,8],[21,16],[17,20]],'#5a5650');h.p([[5,17],[7,10],[11,8],[17,10],[19,16],[16,18]],'#8a857c');h.p([[8,11],[11,9],[14,10],[10,13]],'#b4aea2');h.r(9,10,2,1,'#d8d2c6')});
+ICON.gold=pix(24,['#a87a10','#e8b820','#ffd23f','#fff09a'],h=>{h.p([[4,17],[6,10],[12,6],[18,9],[20,16],[14,19]],'#a87a10');h.p([[6,15],[8,10],[12,8],[17,10],[18,15],[13,17]],'#e8b820');h.p([[9,11],[12,9],[15,11],[11,14]],'#ffd23f');h.r(10,10,2,1,'#fff09a')});
+const STATIONS=[
+ {id:'lumber',n:'Lumber Camp',job:'Chopping',types:['grass','normal','shadow'],item:'wood',rate:4,d:'Creatures chop trees into logs.'},
+ {id:'quarry',n:'Stone Quarry',job:'Mining',types:['rock','fire','normal'],item:'stone',rate:3.5,d:'Strong creatures break rocks into stone.'},
+ {id:'goldmine',n:'Gold Mine',job:'Deep mining',types:['rock','electric','shadow'],item:'gold',rate:.6,d:'Deep tunnels hide precious gold nuggets.',build:{wood:40,stone:40}},
+ {id:'orchard',n:'Berry Farm',job:'Farming',types:['grass','water'],item:'berry',rate:3,d:'Grass and water creatures plant and water the berry fields.'},
+ {id:'mill',n:'Wool Mill',job:'Spinning',types:['normal','wind'],item:'wool',rate:1.6,d:'Fluffy and breezy creatures spin soft wool.',build:{wood:20,stone:10}},
+ {id:'shed',n:'Capsule Workshop',job:'Crafting',types:['electric','fire'],item:'cap',rate:.8,d:'Powered presses turn out fresh capsules.',build:{wood:30,stone:30,gold:3}}];
+const RECIPES=[{out:'cap',q:1,need:{wood:2,stone:1}},{out:'sup',q:1,need:{stone:3,gold:1}},{out:'pot',q:1,need:{berry:4,wool:1}},{out:'spot',q:1,need:{berry:6,wool:2,gold:1}},{out:'revive',q:1,need:{berry:8,gold:2}},{out:'treat',q:1,need:{gold:5,berry:10}}];
+const stOf=id=>{G.ranch=G.ranch||{};if(G.ranch.mine&&!G.ranch.quarry){G.ranch.quarry=G.ranch.mine;delete G.ranch.mine}(G.away||[]).forEach(a=>{if(a.job.t==='ranch'&&a.job.st==='mine')a.job.st='quarry'});
+  const s=STATIONS.find(x=>x.id===id);return G.ranch[id]||(G.ranch[id]={last:Date.now(),carry:0,lvl:1,built:!s.build})};
+const stLvl=id=>stOf(id).lvl||1,stMax=id=>Math.min(6,2+stLvl(id)),stMult=id=>1+.3*(stLvl(id)-1);
 const workers=id=>(G.away||[]).filter(a=>a.job.t==='ranch'&&a.job.st===id);
-const perHour=id=>{const s=STATIONS.find(x=>x.id===id);return workers(id).reduce((t,a)=>t+s.rate*(1+a.m.lv/25),0)};
-function settle(id){const st=stOf(id),now=Date.now(),ph=perHour(id);st.carry=Math.min(ph*CAP_H,st.carry+ph*Math.max(0,now-st.last)/3.6e6);st.last=now;return st}
-PAGES.ranch=()=>{if(gate(RANCH_LV))return gate(RANCH_LV);G.away=G.away||[];
-  return head('Mossbrook Ranch','Put your creatures to work')+`<p>Assign creatures to a station and they produce items over time &ndash; even while you're away. Each station holds up to ${ST_MAX} workers and stores up to ${CAP_H} hours of work. Stronger creatures work faster. Workers stay at the ranch until you call them back.</p>
-   <div class="vst">${STATIONS.map(s=>{const st=settle(s.id),w=workers(s.id),ready=Math.floor(st.carry),ph=perHour(s.id);
-    return`<div class="vcard"><div class="vrow" style="justify-content:space-between"><h2 class="vpx" style="border:0;margin:0">${s.n}</h2><img class="px" src="${durl('it'+s.item,ICON[s.item])}" alt="" style="width:40px;height:40px"></div><p class="vnote" style="margin:2px 0 8px">${s.d} Works: ${s.types.map(chip).join(' ')}</p>
-     <div class="vrow" style="margin-bottom:8px">${w.map(a=>`<span class="vworker"><img class="px" src="${imI(a.m.sp)}" alt=""><span>${nm(a.m)} Lv ${a.m.lv}</span><button class="vbtn ghost sm" data-act="rCall" data-i="${G.away.indexOf(a)}" aria-label="Call back ${nm(a.m)}">&times;</button></span>`).join('')}${w.length<ST_MAX?`<button class="vbtn ghost sm" data-act="rAdd" data-s="${s.id}">+ Add worker</button>`:''}</div>
-     <div class="vbar tx"><i style="width:${ph?st.carry/(ph*CAP_H)*100:0}%"></i></div><div class="vrow" style="justify-content:space-between;margin-top:6px"><span class="vnote">${ph?`${ph.toFixed(1)} ${ITEM[s.item].n} per hour`:'No workers yet'}</span><button class="vbtn ${ready?'gold':''} sm" data-act="rCollect" data-s="${s.id}" ${ready?'':'disabled'}>Collect ${ready}</button></div></div>`}).join('')}</div>`};
-ACT.rAdd=d=>{const s=STATIONS.find(x=>x.id===d.s);pickMon(`Who works at the ${s.n}?`,m=>s.types.includes(SP[m.sp].t),(w,i)=>{if(workers(s.id).length>=ST_MAX)return;settle(s.id);const m=takeMon(w,i);G.away=G.away||[];G.away.push({m,job:{t:'ranch',st:s.id,start:Date.now()}});saveAcc();render();toast(`${nm(m)} started working at the ${s.n}.`)})};
-ACT.rCall=d=>{const a=G.away[+d.i];if(!a||a.job.t!=='ranch')return;settle(a.job.st);G.away.splice(+d.i,1);const hrs=(Date.now()-a.job.start)/3.6e6;const lv=levelSilent(a.m,Math.round(Math.min(hrs,24)*a.m.lv*4));giveMon(a.m);saveAcc();render();toast(`${nm(a.m)} came back from the ranch.`);lv.forEach(t=>toast(t,'gold'))};
-ACT.rCollect=d=>{const s=STATIONS.find(x=>x.id===d.s),st=settle(s.id),n=Math.floor(st.carry);if(!n)return;st.carry-=n;bag[s.item]=(bag[s.item]||0)+n;gainTXP(Math.max(1,Math.floor(n/3)));sfx('ok');checkMedals();saveAcc();render();toast(`Collected ${n}× ${ITEM[s.item].n}!`,'gold')};
+const perHour=id=>{const s=STATIONS.find(x=>x.id===id);return workers(id).reduce((t,a)=>t+s.rate*(1+a.m.lv/25),0)*stMult(id)};
+function settle(id){const st=stOf(id),now=Date.now(),ph=perHour(id);st.carry=Math.min(ph*CAP_H,(st.carry||0)+ph*Math.max(0,now-st.last)/3.6e6);st.last=now;return st}
+const upCost=l=>({wood:15*l,stone:10*l,...(l>=2?{gold:2*(l-1)}:{})});
+const hasAll=need=>Object.entries(need).every(([k,v])=>(bag[k]||0)>=v);
+const costTxt=need=>Object.entries(need).map(([k,v])=>`<span class="vcost ${(bag[k]||0)>=v?'':'no'}"><img class="px" src="${durl('it'+k,ICON[k])}" alt="">${v} ${ITEM[k].n}</span>`).join(' ');
+const pay=need=>{for(const[k,v]of Object.entries(need))bag[k]-=v};
+PAGES.ranch=()=>{if(gate(RANCH_LV))return gate(RANCH_LV);G.away=G.away||[];const mats=['wood','stone','gold','berry','wool'];
+  return head('Base Camp','Put your creatures to work')+`<div class="vcard"><p style="margin:0 0 8px">Assign creatures to stations that match their type. They work even while you're away, storing up to ${CAP_H} hours of output. Use what they make at the <b>Workbench</b> below, or to build and upgrade stations. Higher-level creatures work faster.</p>
+   <div class="vrow">${mats.map(k=>`<span class="vcost"><img class="px" src="${durl('it'+k,ICON[k])}" alt="">${fmt(bag[k]||0)} ${ITEM[k].n}</span>`).join('')}</div></div>
+   <div class="vst">${STATIONS.map(s=>{const st=settle(s.id);
+    if(!st.built)return`<div class="vcard vlockst"><div class="vrow" style="justify-content:space-between"><h2 class="vpx" style="border:0;margin:0">${s.n}</h2><img class="px" src="${durl('it'+s.item,ICON[s.item])}" alt="" style="width:40px;height:40px;filter:grayscale(1);opacity:.6"></div><p class="vnote" style="margin:2px 0 8px">${s.d} Not built yet.</p><div class="vrow" style="margin-bottom:8px">${costTxt(s.build)}</div><button class="vbtn gold sm" data-act="rBuild" data-s="${s.id}" ${hasAll(s.build)?'':'disabled'}>Build</button></div>`;
+    const w=workers(s.id),ready=Math.floor(st.carry),ph=perHour(s.id),lvl=stLvl(s.id),uc=upCost(lvl);
+    return`<div class="vcard"><div class="vrow" style="justify-content:space-between"><h2 class="vpx" style="border:0;margin:0">${s.n} <small class="vnote">Lv ${lvl}</small></h2><img class="px" src="${durl('it'+s.item,ICON[s.item])}" alt="" style="width:40px;height:40px"></div><p class="vnote" style="margin:2px 0 8px">${s.d} <b>${s.job}:</b> ${s.types.map(chip).join(' ')}</p>
+     <div class="vrow" style="margin-bottom:8px">${w.map(a=>`<span class="vworker"><img class="px wbob" src="${imI(a.m.sp)}" alt=""><span>${nm(a.m)} Lv ${a.m.lv}</span><button class="vbtn ghost sm" data-act="rCall" data-i="${G.away.indexOf(a)}" aria-label="Call back ${nm(a.m)}">&times;</button></span>`).join('')}${w.length<stMax(s.id)?`<button class="vbtn ghost sm" data-act="rAdd" data-s="${s.id}">+ Worker (${w.length}/${stMax(s.id)})</button>`:''}</div>
+     <div class="vbar tx"><i style="width:${ph?st.carry/(ph*CAP_H)*100:0}%"></i></div><div class="vrow" style="justify-content:space-between;margin-top:6px"><span class="vnote">${ph?`${ph.toFixed(1)} ${ITEM[s.item].n} per hour`:'No workers yet'}</span><button class="vbtn ${ready?'gold':''} sm" data-act="rCollect" data-s="${s.id}" ${ready?'':'disabled'}>Collect ${ready}</button></div>
+     ${lvl<5?`<details class="vup"><summary>Upgrade to Lv ${lvl+1} &middot; +1 worker slot, +30% speed</summary><div class="vrow" style="margin:6px 0">${costTxt(uc)}</div><button class="vbtn sm" data-act="rUp" data-s="${s.id}" ${hasAll(uc)?'':'disabled'}>Upgrade</button></details>`:'<p class="vnote" style="margin:8px 0 0">Max level</p>'}</div>`}).join('')}</div>
+   <h3 class="vh3">Workbench</h3><table class="vt"><tr><th></th><th>Make</th><th>Needs</th><th></th></tr>${RECIPES.map((r,i)=>`<tr><td><img class="px" src="${durl('it'+r.out,ICON[r.out])}" alt=""></td><td><b>${ITEM[r.out].n}</b><br><span class="vnote">You have ${bag[r.out]||0}</span></td><td>${costTxt(r.need)}</td><td class="n"><span class="vrow" style="justify-content:flex-end;gap:4px"><button class="vbtn sm" data-act="craft" data-i="${i}" data-q="1" ${hasAll(r.need)?'':'disabled'}>Craft</button><button class="vbtn ghost sm" data-act="craft" data-i="${i}" data-q="5" ${hasAll(Object.fromEntries(Object.entries(r.need).map(([k,v])=>[k,v*5])))?'':'disabled'}>&times;5</button></span></td></tr>`).join('')}</table>`};
+ACT.rAdd=d=>{const s=STATIONS.find(x=>x.id===d.s);pickMon(`Who works at the ${s.n}?`,m=>s.types.includes(SP[m.sp].t),(w,i)=>{if(workers(s.id).length>=stMax(s.id))return;settle(s.id);const m=takeMon(w,i);G.away=G.away||[];G.away.push({m,job:{t:'ranch',st:s.id,start:Date.now()}});saveAcc();render();toast(`${nm(m)} started ${s.job.toLowerCase()} at the ${s.n}.`)})};
+ACT.rCall=d=>{const a=G.away[+d.i];if(!a||a.job.t!=='ranch')return;settle(a.job.st);G.away.splice(+d.i,1);const hrs=(Date.now()-a.job.start)/3.6e6;const lv=levelSilent(a.m,Math.round(Math.min(hrs,24)*a.m.lv*4));giveMon(a.m);saveAcc();render();toast(`${nm(a.m)} came back from the base.`);lv.forEach(t=>toast(t,'gold'))};
+ACT.rCollect=d=>{const s=STATIONS.find(x=>x.id===d.s),st=settle(s.id),n=Math.floor(st.carry);if(!n)return;st.carry-=n;bag[s.item]=(bag[s.item]||0)+n;gainTXP(Math.max(1,Math.floor(n/4)));sfx('ok');checkMedals();saveAcc();render();toast(`Collected ${n}× ${ITEM[s.item].n}!`,'gold')};
+ACT.rBuild=d=>{const s=STATIONS.find(x=>x.id===d.s),st=stOf(s.id);if(st.built||!hasAll(s.build))return;pay(s.build);st.built=true;st.last=Date.now();sfx('lvl');gainTXP(15);saveAcc();render();toast(`You built the ${s.n}!`,'gold')};
+ACT.rUp=d=>{const s=STATIONS.find(x=>x.id===d.s),st=settle(s.id),c=upCost(st.lvl||1);if((st.lvl||1)>=5||!hasAll(c))return;pay(c);st.lvl=(st.lvl||1)+1;sfx('lvl');gainTXP(10);saveAcc();render();toast(`${s.n} upgraded to Lv ${st.lvl}!`,'gold')};
+ACT.craft=d=>{const r=RECIPES[+d.i],q=+d.q;const need=Object.fromEntries(Object.entries(r.need).map(([k,v])=>[k,v*q]));if(!hasAll(need))return;pay(need);bag[r.out]=(bag[r.out]||0)+r.q*q;sfx('ok');saveAcc();render();toast(`Crafted ${r.q*q}× ${ITEM[r.out].n}!`,'gold')};
 
 /* ---------- AUCTION HOUSE (computer traders) ---------- */
 const AUC_LV=5,AUC_WIN=2*3.6e6;
@@ -1863,10 +1905,10 @@ ACT.tCancel=d=>{const r=G.myTrades[+d.i];if(!r||Date.now()>=r.ready)return;G.myT
 ACT.tClaim=d=>{const r=G.myTrades[+d.i];if(!r||Date.now()<r.ready)return;G.myTrades.splice(+d.i,1);const got=mk(r.want,clamp(r.m.lv-2+rnd(5),2,100));const to=giveMon(got);sfx('catch');checkMedals();saveAcc();render();toast(`${r.who} sent you ${nm(got)} Lv ${got.lv}! It went to your ${to}.`,'gold')};
 
 /* ---------- wiring ---------- */
-const _townL=townL;townL=function(){const t=_townL();t.splice(5,0,['gamecenter','Game Center','dice',GC_LV],['expeditions','Explorer Rumble','compass',EXP_LV],['ranch','Ranch','barn',RANCH_LV],['auction','Auction House','gavel',AUC_LV],['trade','Trade Station','globe',TR_LV]);return t};
+const _townL=townL;townL=function(){const t=_townL();t.splice(5,0,['gamecenter','Game Center','dice',GC_LV],['expeditions','Explorer Rumble','compass',EXP_LV],['ranch','Base Camp','barn',RANCH_LV],['auction','Auction House','gavel',AUC_LV],['trade','Trade Station','globe',TR_LV]);return t};
 const _group=group;group=function(r){if(r.startsWith('gc-')||['gamecenter','expeditions','ranch','auction','trade'].includes(r))return'town';return _group(r)};
 const _sideHTML=sideHTML;sideHTML=function(gr,r){return _sideHTML(gr,r.startsWith('gc-')?'gamecenter':r)};
-const _party=PAGES.party;PAGES.party=()=>{const a=(G.away||[]).filter(x=>x.job.t!=='rest').length,m=(G.myAuc||[]).length+(G.myTrades||[]).length;return _party()+(a||m?`<p class="vnote">${a?`${a} creature${a>1?'s are':' is'} away (<a href="#expeditions">expeditions</a> / <a href="#ranch">ranch</a>). `:''}${m?`${m} listed at the <a href="#auction">Auction House</a> or <a href="#trade">Trade Station</a>.`:''}</p>`:'')};
+const _party=PAGES.party;PAGES.party=()=>{const a=(G.away||[]).filter(x=>x.job.t!=='rest').length,m=(G.myAuc||[]).length+(G.myTrades||[]).length;return _party()+(a||m?`<p class="vnote">${a?`${a} creature${a>1?'s are':' is'} away (<a href="#expeditions">expeditions</a> / <a href="#ranch">base camp</a>). `:''}${m?`${m} listed at the <a href="#auction">Auction House</a> or <a href="#trade">Trade Station</a>.`:''}</p>`:'')};
 
 /* ================= EVOLUTION ================= */
 function evoTargets(m){if(!SP[m.sp])return[];if(m.noEvo&&m.noEvo>=m.lv)return[];return(SP[m.sp].evo||[]).filter(e=>SP[e.to]&&m.lv>=e.lv)}
@@ -1919,6 +1961,37 @@ ACT.restOne=d=>{const m=startRest(d.w,+d.i);if(!m)return;sfx('heal');saveAcc();r
 ACT.restParty=()=>{let n=0;for(let i=party.length-1;i>=0;i--)if(startRest('party',i))n++;if(!n)return;sfx('heal');saveAcc();render();toast(`${n} creatures are resting.`)};
 ACT.restBack=d=>{const a=G.away[+d.i];if(!a||a.job.t!=='rest')return;a.m.hp=restHp(a);G.away.splice(+d.i,1);backFromRest(a);saveAcc();render();toast(`${nm(a.m)} came back with ${a.m.hp}/${a.m.mhp} HP.`)};
 const _party2=PAGES.party;PAGES.party=()=>{const r=(G.away||[]).filter(a=>a.job.t==='rest').length;return _party2()+(r?`<p class="vnote">${r} creature${r>1?'s are':' is'} resting at the <a href="#rest">Rest House</a>.</p>`:'')};
+
+/* ================= STORAGE BOXES ================= */
+const BOX_CAP=20,BOX_PRICE=400;
+const boxCount=i=>G.box.filter(m=>m.bx===i).length;
+function boxInit(){if(!G)return;G.boxes=G.boxes&&G.boxes.length?G.boxes:[{n:'Box 1'}];let i=0;
+  for(const m of G.box)if(m.bx==null||m.bx>=G.boxes.length||m.bx<0){m.bx=null;while(i<G.boxes.length&&boxCount(i)>=BOX_CAP)i++;if(i>=G.boxes.length)G.boxes.push({n:'Box '+(G.boxes.length+1)});m.bx=i}}
+function freeBox(pref=0){boxInit();const n=G.boxes.length;for(let k=0;k<n;k++){const i=(pref+k)%n;if(boxCount(i)<BOX_CAP)return i}return-1}
+function storeMon(m,force,pref){boxInit();let i=freeBox(pref||0);if(i<0){if(!force)return false;i=G.boxes.length-1;toast(`All boxes are full! ${nm(m)} squeezed into ${G.boxes[i].n}. Buy a new box soon.`,'bad')}
+  m.bx=i;m.st={atk:0,def:0};G.box.push(m);return true}
+giveMon=function(m){m.st={atk:0,def:0};G.seen[m.sp]=1;G.caught[m.sp]=1;if(party.length<6){party.push(m);return'party'}storeMon(m,true);return G.boxes[m.bx].n};
+backFromRest=function(a){a.m.st={atk:0,def:0};if(a.job.from==='party'&&party.length<6)party.push(a.m);else storeMon(a.m,true)};
+const _login=login;login=function(k){const r=_login(k);if(r)boxInit();return r};
+PAGES.boxes=()=>{boxInit();const n=G.boxes.length;let cur=clamp(UI.bx||0,0,n-1);UI.bx=cur;const B0=G.boxes[cur];
+  const mons=G.box.map((m,i)=>[m,i]).filter(([m])=>m.bx===cur);
+  return head('Storage Boxes','Your creatures waiting at home')+`<div class="vbox"><div class="vboxmain"><div class="vboxhead"><button data-act="bxGo" data-d="-1" aria-label="Previous box">&lArr;</button><b class="vpx">${escH(B0.n)}</b><button data-act="bxGo" data-d="1" aria-label="Next box">&rArr;</button></div>
+   <div class="vboxgrid">${Array.from({length:Math.max(BOX_CAP,mons.length)},(_,k)=>{const e=mons[k];return e?`<button class="${e[0].hp<=0?'fnt':''}" data-act="mon" data-w="box" data-i="${e[1]}" title="${escH(nm(e[0]))} Lv ${e[0].lv}"><img class="px" src="${imI(e[0].sp)}" alt="${escH(nm(e[0]))}"><small>Lv ${e[0].lv}</small></button>`:'<span></span>'}).join('')}</div>
+   <div class="vboxfoot">${mons.length}/${BOX_CAP} creatures &middot; tap a creature for details</div></div>
+   <div class="vboxside"><b class="vpx" style="font-size:20px">Select a box:</b><a href="#party">PARTY (${party.length}/6)</a>${G.boxes.map((b,i)=>`<button class="${i===cur?'on':''}" data-act="bxSel" data-i="${i}">${escH(b.n)} (${boxCount(i)}/${BOX_CAP})</button>`).join('')}</div></div>
+   <div class="vtwo" style="margin-top:14px"><div class="vcard"><h2 class="vpx">Deposit</h2><p>Move a creature from your party into <b>${escH(B0.n)}</b>.</p><button class="vbtn" data-act="bxDep" ${party.length>1&&boxCount(cur)<BOX_CAP?'':'disabled'}>Choose from party</button>${party.length<2?'<p class="vnote">Your party must keep at least one creature.</p>':''}</div>
+   <div class="vcard"><h2 class="vpx">Box settings</h2><form id="bxRen" class="vrow"><input id="bxName" maxlength="16" value="${escH(B0.n)}" aria-label="Box name" style="font:inherit;font-size:16px;padding:8px;border:2px solid #9ab8b0;border-radius:8px;min-height:44px;flex:1;min-width:120px"><button class="vbtn ghost" type="submit">Rename</button></form>
+    <p style="margin:12px 0 6px">Need more room? Each new box holds ${BOX_CAP} creatures.</p><button class="vbtn gold" data-act="bxBuy" ${G.money>=BOX_PRICE?'':'disabled'}>Buy a new box &middot; ${BOX_PRICE} coins</button></div></div>`};
+AFTER.boxes=()=>{const f=$('bxRen');if(f)f.onsubmit=e=>{e.preventDefault();const v=$('bxName').value.trim().slice(0,16);if(!v)return toast('Give the box a name.','bad');G.boxes[UI.bx].n=v;saveAcc();render();toast('Box renamed.')}};
+Object.assign(ACT,{
+  bxGo:d=>{boxInit();const n=G.boxes.length;UI.bx=((UI.bx||0)+ +d.d+n)%n;render()},bxSel:d=>{UI.bx=+d.i;render()},
+  bxBuy:()=>{if(G.money<BOX_PRICE)return toast(`You need ${BOX_PRICE} coins.`,'bad');G.money-=BOX_PRICE;boxInit();G.boxes.push({n:'Box '+(G.boxes.length+1)});UI.bx=G.boxes.length-1;sfx('ok');saveAcc();render();toast(`${G.boxes[UI.bx].n} is ready!`,'gold')},
+  bxDep:()=>{const cur=UI.bx||0;pickMon(`Deposit into ${G.boxes[cur].n}`,m=>party.includes(m),(w,i)=>{if(w!=='party'||party.length<2||boxCount(cur)>=BOX_CAP)return;const m=party.splice(i,1)[0];m.bx=cur;G.box.push(m);saveAcc();render();toast(`${nm(m)} was deposited in ${G.boxes[cur].n}.`)})},
+  toBox:()=>{const{i}=UI.open;if(party.length<2)return;boxInit();modal(`<h2 class="vpx" style="margin:0 0 10px;color:var(--line)">Send ${nm(party[i])} to which box?</h2><div class="vtrs">${G.boxes.map((b,k)=>`<div class="vtr"><img class="px" src="${IC.box}" alt=""><div style="flex:1"><b>${escH(b.n)}</b><br><span class="vnote">${boxCount(k)}/${BOX_CAP}</span></div><button class="vbtn sm" data-act="toBoxK" data-k="${k}" data-i="${i}" ${boxCount(k)<BOX_CAP?'':'disabled'}>Send here</button></div>`).join('')}</div>${freeBox()<0?`<p class="vnote">All boxes are full. Buy a new one in Storage Boxes.</p>`:''}`)},
+  toBoxK:d=>{const i=+d.i,k=+d.k;if(party.length<2||boxCount(k)>=BOX_CAP||!party[i])return;const m=party.splice(i,1)[0];m.bx=k;G.box.push(m);saveAcc();closeModal();render();toast(`${nm(m)} was sent to ${G.boxes[k].n}.`)},
+  mvBox:d=>{const{i}=UI.open,m=G.box[i],k=+($('mvBoxSel')||{}).value;if(!m||isNaN(k)||k===m.bx)return;if(boxCount(k)>=BOX_CAP)return toast('That box is full.','bad');m.bx=k;saveAcc();closeModal();render();toast(`${nm(m)} moved to ${G.boxes[k].n}.`)}});
+const _monModal=monModal;monModal=function(where,i){_monModal(where,i);if(where!=='box'||!G.box[i])return;boxInit();const m=G.box[i];const row=document.createElement('div');row.className='vrow';row.style.marginTop='10px';
+  row.innerHTML=`<label class="vrow" style="gap:6px"><b>Move to</b><select id="mvBoxSel" style="font:inherit;font-size:16px;padding:6px;border:2px solid #9ab8b0;border-radius:8px;min-height:40px">${G.boxes.map((b,k)=>`<option value="${k}" ${k===m.bx?'selected':''}>${escH(b.n)} (${boxCount(k)}/${BOX_CAP})</option>`).join('')}</select></label><button class="vbtn ghost sm" data-act="mvBox">Move</button><span class="vnote">Now in ${escH(G.boxes[m.bx].n)}</span>`;$('vmbody').appendChild(row)};
 
 /* ---------- shell ---------- */
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;if(touch)document.body.classList.add('touch');

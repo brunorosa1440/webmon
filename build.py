@@ -102,8 +102,10 @@ R("await tween(d,p=>setHP(w,m,Math.round(from+(to-from)*p)))}","await tween(d,p=
 R(".fill{height:100%;width:100%;background:#48d873;box-shadow:inset 0 4px 0 #a8ffbe;transition:background .2s}",".fill{height:100%;width:100%;background:#48d873;box-shadow:inset 0 4px 0 #a8ffbe;transform-origin:0 50%;will-change:transform;transition:background .25s}")
 R("  await loop();\n  stopMusic();\n  return B.result;\n}","  await loop();\n  stopMusic();\n  if(B.result!=='lost'&&party.some(m=>evoTargets(m).length))await evolveParty(party.slice());\n  return B.result;\n}")
 R("  if(S.bars)drawBars();\n","  if(S.bars)drawBars();\n  if(S.evo)drawEvo(t);\n")
+R("else{G.box.push(w);await say(`Your party is full. ${nm(w)} was sent to storage.`)}","else{storeMon(w,true);await say(`Your party is full. ${nm(w)} was sent to ${G.boxes[w.bx].n}.`)}")
+R("if(B&&B.trainer){sfx('err');desc(id,\"You can't catch another trainer's creature!\");await sleep(1300);continue}","if(B&&B.trainer){sfx('err');desc(id,\"You can't catch another trainer's creature!\");await sleep(1300);continue}if(party.length>=6&&freeBox()<0){sfx('err');desc(id,'Your party and all boxes are full! Buy a new box first.');await sleep(1500);continue}")
 i=s.index("/* ---------- title + field ---------- */");j=s.index("/* ---------- shell ---------- */")
-s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/restevo.js').read()+"\n"+s[j:]
+s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/restevo.js').read()+"\n"+open('src/boxes.js').read()+"\n"+s[j:]
 s=re.sub(r"let armed=false;const rb=\$\('reset'\);\nrb\.onclick=[^\n]*\n[^\n]*location\.reload\(\)\};\n","",s,count=1)
 R("\nmain();\n","\nboot();\n")
 R("<title>Tall Grass Battle</title>","<title>Verdant Trails</title>")

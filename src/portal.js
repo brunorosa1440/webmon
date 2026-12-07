@@ -114,7 +114,7 @@ async function runBattle(spec,kind,label){
 /* ---------- pages ---------- */
 const PAGES={};
 const head=(t,s)=>`<div class="vph"><h1 class="vpx">${t}</h1></div><p class="vsub">${s}</p>`;
-const HOMEL=[['news','News','news'],['party','Your Party','party'],['boxes','Storage Box','box'],['bag','Item Bag','bag'],['catalog','Catalog','book'],['profile','Trainer Card','medal']];
+const HOMEL=[['news','News','news'],['party','Your Party','party'],['boxes','Storage Boxes','box'],['bag','Item Bag','bag'],['catalog','Catalog','book'],['profile','Trainer Card','medal']];
 function townL(){return[['lab',"Professor's Lab",'lab',1],['shop','Item Shop','shop',1],['rest','Rest House','rest',1],['gyms','Gym Hall','medal',2],['league','Summit League','z_peak',17],...ZONES.map(z=>['zone-'+z.id,z.n,z.ic,z.lv])]}
 function group(r){if(r.startsWith('creator'))return 'creator';if(r==='settings')return 'settings';if(r==='profile')return 'trainer';if(['lab','shop','rest','gyms','league'].includes(r)||r.startsWith('zone-'))return 'town';return 'home'}
 function sideHTML(gr,r){
