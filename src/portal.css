@@ -248,4 +248,21 @@ table.vt{width:100%;border-collapse:collapse;font-size:14px}
   .vmhead img{width:120px;height:120px}.vmbox{padding:16px}
   #vtop{flex-wrap:nowrap;gap:6px;padding:4px 8px;font-size:13px}#vtop .ic{width:34px;height:40px}#vtop .ic img{width:20px;height:20px}#vtop>a:first-child{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+.vlotgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:760px){.vlotgrid{grid-template-columns:1fr}}
+.vlotpick{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+@media(max-width:520px){.vlotpick{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.vball{position:relative;display:inline-grid;place-items:center;aspect-ratio:1;border-radius:50%;background:#fff;border:2px solid #c8c0b0;padding:0;min-width:0;cursor:pointer;color:#1a1420}
+button.vball{width:100%;min-height:40px}
+.vball img{width:70%;height:70%}
+.vball b{position:absolute;right:-2px;bottom:-3px;font:12px/1 'Pixelify Sans',monospace;background:#2c3a6a;color:#fff;border-radius:8px;padding:2px 4px}
+.vball.on{border-color:#e8b820;background:#fff6cc;box-shadow:0 0 0 2px #e8b820}
+.vball.sm{width:40px;height:40px;margin-right:6px;cursor:default}
+.vball.hit{border-color:#3caa4c;background:#dcf8d8;box-shadow:0 0 0 2px #3caa4c}
+.vball:not(.sm):not(button){width:48px;height:48px;margin-right:6px}
+.vlotrow{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin:6px 0}
+.vlotrow .vchip{font-size:12px;background:#3caa4c;color:#fff;border-radius:8px;padding:2px 6px}
+.vleg{border:2px solid #e8b820;background:linear-gradient(135deg,#fffbe8,#f0ecff)}
+.vleg.locked{border-color:#a8a8b8;background:#f2f2f6}
 </style>

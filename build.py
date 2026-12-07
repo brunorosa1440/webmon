@@ -7,6 +7,19 @@ def R(a,b,n=1):
 # --- HTML / CSS
 s=re.sub(r"body\{margin:0;background:#10161d;[^}]*\}","",s,count=1)
 R("</head>",open('src/portal.css').read()+"</head>")
+R("function pix(size,pal,draw,{flip=false,outline='#1a1420',scale=1}={}){","function pix(size,pal,draw,{flip=false,outline='#1a1420',scale=1,shade=true}={}){")
+R("    d[i]=P[b][0];d[i+1]=P[b][1];d[i+2]=P[b][2];d[i+3]=255}\n  if(outline){","    d[i]=P[b][0];d[i+1]=P[b][1];d[i+2]=P[b][2];d[i+3]=255}\n  if(shade)gbaShade(d,size);\n  if(outline){")
+R("if((x>0&&a[i-1])||(x<size-1&&a[i+1])||(y>0&&a[i-size])||(y<size-1&&a[i+size])){const j=i*4;d[j]=o[0];d[j+1]=o[1];d[j+2]=o[2];d[j+3]=255}}}","const nb=x>0&&a[i-1]?i-1:x<size-1&&a[i+1]?i+1:y>0&&a[i-size]?i-size:y<size-1&&a[i+size]?i+size:-1;if(nb>=0){const j=i*4,k=nb*4,lum=d[k]+d[k+1]+d[k+2],m=shade&&lum>200&&lum<700?.22:0;d[j]=o[0]*(1-m)+d[k]*m*.55;d[j+1]=o[1]*(1-m)+d[k+1]*m*.55;d[j+2]=o[2]*(1-m)+d[k+2]*m*.55;d[j+3]=255}}}")
+R("function mkH(g){",r"""function gbaShade(d,size){const n=size*size,a=new Uint8Array(n),src=new Uint8ClampedArray(d);for(let i=0;i<n;i++)a[i]=d[i*4+3]?1:0;
+  const lum=i=>src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11,same=(i,j)=>a[j]&&src[i*4]===src[j*4]&&src[i*4+1]===src[j*4+1]&&src[i*4+2]===src[j*4+2];
+  const adj=(i,f)=>{for(let c=0;c<3;c++)d[i*4+c]=Math.max(0,Math.min(255,f>0?src[i*4+c]+(255-src[i*4+c])*f:src[i*4+c]*(1+f)))};
+  const R=size>40?2:1;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=y*size+x;if(!a[i])continue;const L=lum(i);if(L<45||L>238)continue;
+    const reg=(dx,dy)=>{const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=size||yy>=size)return false;return same(i,yy*size+xx)};
+    let lit=!reg(-1,0)||!reg(0,-1),dark=false;for(let r=1;r<=R;r++)if(!reg(r,0)||!reg(0,r)||!reg(r,r))dark=true;
+    if(lit&&!dark)adj(i,.22);else if(dark&&!lit)adj(i,-.24);else if(dark&&lit)adj(i,-.08)}}
+function mkH(g){""")
+
 R('<div id="holder"><div id="stage">','<div id="battle" class="hide"><div id="bhead"></div><div id="holder"><div id="stage">')
 i=s.index('<div id="strip">');j=s.index('</div>',s.index('</span>',i))+6
 s=s[:i]+'<div id="strip"><button id="mute">Sound: on</button><span><kbd>Arrows</kbd> move &middot; <kbd>Z</kbd> A &middot; <kbd>X</kbd> B</span></div></div>\n<div id="vapp"></div><div id="vtoasts" aria-live="polite"></div><div id="vmodal" class="hide"><div class="vmbox" role="dialog" aria-modal="true"><button class="vx" data-act="closeModal" aria-label="Close">&times;</button><div id="vmbody"></div></div></div>'+s[j:]
@@ -123,12 +136,11 @@ R("else{bag[a.id]--;const m=party[a.t],f=m.hp;m.hp=it.k==='revive'","else if(it.
 R("if(mode==='item'){const it=ITEM[itemId];if(it.k==='revive'?m.hp>0:","if(mode==='item'){const it=ITEM[itemId];if(it.k==='cure'?!(m.status&&m.hp>0):it.k==='revive'?m.hp>0:")
 R("const v=mv.p?mv.p*eff(","const v=(!mv.p&&mv.st&&me.status)?0:mv.p?mv.p*eff(")
 i=s.index("/* ---------- title + field ---------- */");j=s.index("/* ---------- shell ---------- */")
-s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/status.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/restevo.js').read()+"\n"+open('src/boxes.js').read()+"\n"+open('src/eggs.js').read()+"\n"+s[j:]
+s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/sprdata.js').read()+"\n"+open('src/newmons.js').read()+"\n"+open('src/status.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/lotto.js').read()+"\n"+open('src/restevo.js').read()+"\n"+open('src/boxes.js').read()+"\n"+open('src/eggs.js').read()+"\n"+s[j:]
 s=re.sub(r"let armed=false;const rb=\$\('reset'\);\nrb\.onclick=[^\n]*\n[^\n]*location\.reload\(\)\};\n","",s,count=1)
 R("\nmain();\n","\nboot();\n")
 R("<title>Tall Grass Battle</title>","<title>Verdant Trails</title>")
 s=s.replace('innerHeight-(touch?padH+90:110)','innerHeight-(touch?padH+110:150)')
-open('build/assembled.html','w').write(s)
 f=base64.b64encode(open('src/pixelify-sans-400.woff2','rb').read()).decode()
 open('index.html','w').write(s.replace('__FONT__',f))
 print('built',len(s))
