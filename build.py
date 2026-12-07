@@ -136,7 +136,7 @@ R("else{bag[a.id]--;const m=party[a.t],f=m.hp;m.hp=it.k==='revive'","else if(it.
 R("if(mode==='item'){const it=ITEM[itemId];if(it.k==='revive'?m.hp>0:","if(mode==='item'){const it=ITEM[itemId];if(it.k==='cure'?!(m.status&&m.hp>0):it.k==='revive'?m.hp>0:")
 R("const v=mv.p?mv.p*eff(","const v=(!mv.p&&mv.st&&me.status)?0:mv.p?mv.p*eff(")
 i=s.index("/* ---------- title + field ---------- */");j=s.index("/* ---------- shell ---------- */")
-s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/sprdata.js').read()+"\n"+open('src/newmons.js').read()+"\n"+open('src/status.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/lotto.js').read()+"\n"+open('src/restevo.js').read()+"\n"+open('src/boxes.js').read()+"\n"+open('src/eggs.js').read()+"\n"+s[j:]
+s=s[:i]+"let held=[];\n"+open('src/portal.js').read()+"\n"+open('src/trainers.js').read()+"\n"+open('src/evo_species.js').read()+"\n"+open('src/sprdata.js').read()+"\n"+open('src/newmons.js').read()+"\n"+open('src/status.js').read()+"\n"+open('src/editor.js').read()+"\n"+open('src/gyms.js').read()+"\n"+open('src/activities.js').read()+"\n"+open('src/lotto.js').read()+"\n"+open('src/restevo.js').read()+"\n"+open('src/boxes.js').read()+"\n"+open('src/eggs.js').read()+"\n"+open('src/community.js').read()+"\n"+s[j:]
 s=re.sub(r"let armed=false;const rb=\$\('reset'\);\nrb\.onclick=[^\n]*\n[^\n]*location\.reload\(\)\};\n","",s,count=1)
 R("\nmain();\n","\nboot();\n")
 R("<title>Tall Grass Battle</title>","<title>Verdant Trails</title>")

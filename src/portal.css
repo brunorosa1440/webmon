@@ -265,4 +265,23 @@ button.vball{width:100%;min-height:40px}
 .vlotrow .vchip{font-size:12px;background:#3caa4c;color:#fff;border-radius:8px;padding:2px 6px}
 .vleg{border:2px solid #e8b820;background:linear-gradient(135deg,#fffbe8,#f0ecff)}
 .vleg.locked{border-color:#a8a8b8;background:#f2f2f6}
+
+.vcomm2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}
+.vclick{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.vcomm2,.vclick{grid-template-columns:1fr}}
+.vcbar{height:10px;border-radius:6px;background:#dfe7e4;overflow:hidden;border:1px solid #b8c8c4}.vcbar i{display:block;height:100%;transition:width .4s}
+.vlinks{margin:0 0 10px;padding-left:20px;line-height:1.9}.vlinks a{font-weight:700}
+.vvis{list-style:none;margin:0;padding:0}.vvis li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #e2e8e6}.vvis img{width:40px;height:40px;flex:none}
+.vflash{border-radius:8px;padding:8px 12px;margin:0 0 12px;font-weight:700;text-align:center}.vflash.ok{background:#7ee07a;border:2px solid #3caa4c;color:#0d3a12}
+.vmoncard{background:linear-gradient(#b8c8f0,#9ab0e0);border:3px solid #24406a;border-radius:12px;padding:10px;color:#1a1420}
+.vmctop{display:flex;gap:10px;align-items:center}.vmctop img{width:96px;height:96px;background:#fff;border:2px solid #24406a;border-radius:8px;flex:none}
+.vmct{margin-top:8px;font-size:14px}.vmct th{background:#2c4a6a;color:#fff;text-align:left;width:45%}.vmct td{background:#7ab0b8}.vmct a{color:#0d2a40;font-weight:700}
+.vfeed{display:inline-flex;flex-direction:column;align-items:center;gap:2px;background:none;border:2px solid transparent;border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:700;color:inherit;min-height:44px}
+.vfeed:hover,.vfeed:focus-visible{border-color:#e8b820;background:#fff6cc}.vfeed img{width:48px;height:48px}
+.vtrs{width:48px;height:48px}.von{color:#1a8a3a;font-weight:700}.von::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#2cc04a;margin-right:4px}
+tr.vme td{background:#fff6cc!important;font-weight:700}
+.vplots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.vplot{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:#fff;border:2px solid #c8d8c0;border-radius:12px;padding:10px}
+.vplot img{width:96px;height:96px}.vplot .vcbar{width:100%}.vplot.ready{border-color:#e8b820;background:#fffbe8}.vplot.buy{justify-content:center;border-style:dashed;min-height:180px}
+@media(max-width:420px){#vtabs a{font-size:12px!important}}
 </style>
