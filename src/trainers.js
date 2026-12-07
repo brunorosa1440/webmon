@@ -77,5 +77,5 @@ async function challenge(tid){const T0=TRAINERS.find(t=>t.id===tid);if(!T0||busy
   busy=true;G.beaten=G.beaten||{};const n=G.beaten[tid]||0,lvSum=T0.team.reduce((a,t)=>a+t[1],0),prize=Math.round(lvSum*(n?18:36));
   const res=await runBattle({trainer:{...T0,team:T0.team.map(([sp,lv])=>({sp,lv})),prize}},z.kind,`${z.n} · ${T0.cls} ${T0.n}`);G.stats.battles++;
   if(res.r==='win'){G.beaten[tid]=n+1;G.stats.wins++;const x=n?Math.round(lvSum/4):10+Math.round(lvSum/2);gainTXP(x);zlog(z.id,`You beat ${T0.cls} ${T0.n}! +${res.coins} coins, +${x} trainer points.`,'win');toast(`You beat ${T0.cls} ${T0.n}!`,'gold')}
-  else zlog(z.id,`${T0.cls} ${T0.n} won this time. Your party was healed at the Rest House.`,'bad');
+  else zlog(z.id,`${T0.cls} ${T0.n} won this time. Rest your party at the Rest House.`,'bad');
   checkMedals();saveAcc();busy=false;render()}

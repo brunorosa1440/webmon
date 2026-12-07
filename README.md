@@ -9,6 +9,8 @@ A browser-based creature-collecting game: register as a trainer, receive a start
 - `src/trainers.js` – trainer sprites, NPC trainers and trainer battles.
 - `src/gyms.js` – gyms, badges and the Summit League.
 - `src/activities.js` – Game Center, Explorer Rumble expeditions, Ranch jobs, Auction House and Trade Station.
+- `src/evo_species.js` – built-in evolved forms for the starters.
+- `src/restevo.js` – evolution scenes and the timed Rest House.
 - `src/editor.js` – creator mode (species, sprites, moves) and shared-database sync.
 - `build.py` – assembles everything into `build/assembled.html` and `index.html`.
 

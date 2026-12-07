@@ -7,13 +7,13 @@ const GYMS=[
  {id:'g5',t:'wind',n:'Skye',badge:'Gale',lv:9,look:1,team:[['gustling',18],['puffnimbus',19],['gustling',20],['puffnimbus',21]],quote:'You flew past every gust I threw at you.'},
  {id:'g6',t:'shadow',n:'Nox',badge:'Dusk',lv:11,look:9,team:[['gloomcap',21],['shadeling',22],['gloomcap',23],['shadeling',24]],quote:'Even the darkness could not hide from you.'},
  {id:'g7',t:'rock',n:'Petra',badge:'Crag',lv:13,look:0,team:[['bouldo',24],['quartzling',25],['bouldo',26],['quartzling',27]],quote:'You cracked my defense wide open.'},
- {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',27],['emberkit',28],['cindermole',29],['emberkit',30],['cindermole',31]],quote:'That fire in you is the real thing. Go to the Summit!'}];
+ {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',27],['pyrolynx',28],['cindermole',29],['pyrolynx',30],['cindermole',31]],quote:'That fire in you is the real thing. Go to the Summit!'}];
 const LEAGUE={lv:17,members:[
  {cls:'Elite Four',n:'Aurelio',look:8,team:[['bouldo',33],['quartzling',34],['sparkern',34],['cindermole',35]],quote:'Solid work. The next room will not be so kind.'},
  {cls:'Elite Four',n:'Mirela',look:5,team:[['coralisk',34],['dropple',35],['puffnimbus',35],['gustling',36]],quote:'Calm waters, strong currents... you handled both.'},
  {cls:'Elite Four',n:'Corvin',look:9,team:[['shadeling',35],['gloomcap',36],['shadeling',36],['gloomcap',37]],quote:'You walked through the dark without fear.'},
- {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',36],['sparkern',37],['emberkit',37],['mossling',38]],quote:'Only the Champion stands between you and glory.'},
- {cls:'Champion',n:'Rhea',look:2,team:[['gustling',38],['quartzling',39],['coralisk',39],['cindermole',40],['sparkern',40],['gloomcap',41]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
+ {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',36],['sparkern',37],['pyrolynx',37],['thornback',38]],quote:'Only the Champion stands between you and glory.'},
+ {cls:'Champion',n:'Rhea',look:2,team:[['gustling',38],['quartzling',39],['cascadrop',39],['cindermole',40],['sparkern',40],['gloomcap',41]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
 const GKIND={normal:'meadow',grass:'meadow',water:'shore',electric:'peak',wind:'peak',shadow:'woods',rock:'cave',fire:'cave'};
 const BADGE={};GYMS.forEach((g,i)=>{const c=TYPES[g.t][1],d=shade(c,-.45),l=shade(c,.45);
   BADGE[g.id]=pix(16,[c,d,l,'#ffd23f','#ffffff'],h=>{const sh=[()=>h.e(8,8,6,6,c),()=>h.e(8,8,6,4,c,-.7),()=>h.p([[8,1],[13,10],[8,15],[3,10]],c),()=>h.p([[9,1],[3,9],[8,9],[6,15],[13,6],[8,6]],c),

@@ -108,7 +108,7 @@ async function runBattle(spec,kind,label){
   const r=await startBattle(spec,kind);
   await tween(300,p=>S.black=p);
   show('battle',false);document.body.style.overflow='';battleOn=false;keyH=clickH=null;held=[];
-  S.enemy=S.player=S.trainer=S.foeTr=null;S.bars=false;S.balls=[];S.parts=[];boxOn('e',false);boxOn('p',false);TX.textContent='';stopMusic();
+  S.enemy=S.player=S.trainer=S.foeTr=S.evo=null;S.bars=false;S.balls=[];S.parts=[];boxOn('e',false);boxOn('p',false);TX.textContent='';stopMusic();
   return{r,w:B.wild,coins:B.coins||0}}
 
 /* ---------- pages ---------- */
@@ -203,7 +203,7 @@ function dexModal(sp){const c=G.caught[sp],s=G.seen[sp],S0=SP[sp];const zs=ZONES
   const st=[['HP',S0.b[0]],['Attack',S0.b[1]],['Defense',S0.b[2]],['Speed',S0.b[3]]];
   modal(`<div class="vmhead"><img class="px" src="${c?imF(sp):imS(sp)}" alt="" style="${s||c?'':'opacity:.2'}"><div><div class="vnote">#${String(DEX.indexOf(sp)+1).padStart(3,'0')}</div><h2 class="vpx" style="margin:0;font-size:32px;color:var(--line)">${c||s?escH(S0.n):'???'}</h2>${c||s?chip(S0.t):''}</div></div>
    ${c?`<p>${escH(spDesc(sp))}</p><div class="vstat">${st.map(([l,v])=>`<span>${l}</span><span class="n">${v}</span><div class="vbar"><i style="width:${Math.min(100,v/80*100)}%"></i></div>`).join('')}</div><table class="vt"><tr><th class="n" style="width:60px">Lv</th><th>Move</th><th>Type</th></tr>${S0.learn.map(([l,m])=>`<tr><td class="n">${l}</td><td>${escH(MV[m].n)}</td><td>${chip(MV[m].t)}</td></tr>`).join('')}</table>`:`<p>${s?'You have seen this creature but not caught it yet. Catch one to learn more about it.':'You have not met this creature yet.'}</p>`}
-   <p><b>Found in:</b> ${zs||'not found in the wild'}</p>${creatorOpen()?`<button class="vbtn ghost sm" data-act="editSp" data-sp="${sp}">Edit in Creator</button>`:''}`)}
+   <p><b>Found in:</b> ${zs||'not found in the wild'}</p>${c?(S0.evo||[]).filter(e=>SP[e.to]).map(e=>`<p><b>Evolves into:</b> ${G.seen[e.to]||G.caught[e.to]?escH(SP[e.to].n):'???'} at Lv ${e.lv}</p>`).join(''):''}${creatorOpen()?`<button class="vbtn ghost sm" data-act="editSp" data-sp="${sp}">Edit in Creator</button>`:''}`)}
 
 PAGES.profile=()=>{const id=String(Math.abs([...G.name].reduce((h,c)=>(h*131+c.charCodeAt(0))|0,7))%1e9).padStart(9,'0');const hrs=Math.floor((G.played||0)/3600),mins=Math.floor((G.played||0)%3600/60);
   return head('Trainer Card','Your records and achievements')+`<div class="vcard vprof"><img class="px" src="${trImg(G.look)}" alt="Your trainer"><div><h2 class="vpx" style="border:0;font-size:34px;margin:0">${escH(G.name)} <span style="font-size:22px;color:${G.gender==='Girl'?'#d04a7a':G.gender==='Boy'?'#2a6ad0':'#5a7a80'}">${G.gender==='Girl'?'&#9792;':G.gender==='Boy'?'&#9794;':''}</span></h2>
@@ -267,7 +267,7 @@ async function explore(id){const z=ZONES.find(x=>x.id===id);if(busy||!z||G.tlv<z
     const res=await runBattle({sp,lv},z.kind,`${z.n} · wild encounter`);G.stats.battles++;const n=SP[sp].n;
     if(res.r==='win'){const x=5+lv;G.stats.wins++;gainTXP(x);zlog(id,`Defeated a wild ${n} (Lv ${lv}). +${res.coins} coins, +${x} trainer points.`,'win')}
     else if(res.r==='caught'){const x=10+(had?0:15);gainTXP(x);zlog(id,`Caught a wild ${n}!${had?'':' New catalog entry!'} +${x} trainer points.`,'catch');toast(`${n} was caught!`,'gold')}
-    else if(res.r==='lost'){zlog(id,`Your party fainted against a wild ${n}. They were carried to the Rest House and healed.`,'bad')}
+    else if(res.r==='lost'){zlog(id,`Your party fainted against a wild ${n}. Let them recover at the Rest House.`,'bad')}
     else zlog(id,`You got away from a wild ${n}.`)}
   else if(r<.85){const q=Math.random();
     if(q<.45){const c=20+rnd(61);G.money+=c;zlog(id,`You found ${c} coins hidden in the grass.`,'win')}

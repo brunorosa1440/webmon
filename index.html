@@ -637,6 +637,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   if(S.foeTr)ctx.drawImage(S.foeTr.img,Math.round(S.foeTr.x+S.ex),S.foeTr.y);
   if(S.trainer)ctx.drawImage(trB()[S.trainer.f],Math.round(S.trainer.x+S.px),S.trainer.y);
   if(S.bars)drawBars();
+  if(S.evo)drawEvo(t);
   for(const b of S.balls){ctx.save();ctx.translate(Math.round(b.x),Math.round(b.y));ctx.rotate(b.rot||0);ctx.globalAlpha=b.a??1;ctx.drawImage(b.img,-6,-6);ctx.restore()}}
   if(S.dark){ctx.fillStyle=`rgba(20,8,40,${S.dark})`;ctx.fillRect(0,0,W,H)}
   S.parts=S.parts.filter(p=>{p.age+=dt*1000;if(p.age<p.delay)return true;const l=p.age-p.delay;if(l>p.life)return false;
@@ -747,6 +748,7 @@ async function startBattle(spec,kind){
   await sendOut(lead,true);
   await loop();
   stopMusic();
+  if(B.result!=='lost'&&party.some(m=>evoTargets(m).length))await evolveParty(party.slice());
   return B.result;
 }
 async function sendOut(i,withTrainer){
@@ -868,8 +870,8 @@ async function playerFaint(){
   const m=party[B.pi],v=S.player;cry(m.sp,true);await sleep(250);sfx('faint');v.clip=112;await tween(380,p=>v.dy=70*p);S.player=null;boxOn('p',false);
   await say(`${nm(m)} fainted!`);
   if(party.some(x=>x.hp>0)){const i=await partyScreen('forced');await sendOut(i,false);return 'cont'}
-  stopMusic();await say('You have no more creatures that can fight!');await say('You rushed your team back to the Rest House...');
-  heal();B.result='lost';save();return 'end'}
+  stopMusic();await say('You have no more creatures that can fight!');await say('Take your team to the Rest House to recover.');
+  B.result='lost';save();return 'end'}
 async function throwBall(id){
   const it=ITEM[id],w=B.wild;bag[id]--;await say(`You threw a ${it.n}!`,'none');
   const b={img:BALL[id],x:30,y:112,rot:0},tx=EP.x,ty=EP.y-30;S.balls=[b];sfx('throw');
@@ -1051,7 +1053,7 @@ async function runBattle(spec,kind,label){
   const r=await startBattle(spec,kind);
   await tween(300,p=>S.black=p);
   show('battle',false);document.body.style.overflow='';battleOn=false;keyH=clickH=null;held=[];
-  S.enemy=S.player=S.trainer=S.foeTr=null;S.bars=false;S.balls=[];S.parts=[];boxOn('e',false);boxOn('p',false);TX.textContent='';stopMusic();
+  S.enemy=S.player=S.trainer=S.foeTr=S.evo=null;S.bars=false;S.balls=[];S.parts=[];boxOn('e',false);boxOn('p',false);TX.textContent='';stopMusic();
   return{r,w:B.wild,coins:B.coins||0}}
 
 /* ---------- pages ---------- */
@@ -1146,7 +1148,7 @@ function dexModal(sp){const c=G.caught[sp],s=G.seen[sp],S0=SP[sp];const zs=ZONES
   const st=[['HP',S0.b[0]],['Attack',S0.b[1]],['Defense',S0.b[2]],['Speed',S0.b[3]]];
   modal(`<div class="vmhead"><img class="px" src="${c?imF(sp):imS(sp)}" alt="" style="${s||c?'':'opacity:.2'}"><div><div class="vnote">#${String(DEX.indexOf(sp)+1).padStart(3,'0')}</div><h2 class="vpx" style="margin:0;font-size:32px;color:var(--line)">${c||s?escH(S0.n):'???'}</h2>${c||s?chip(S0.t):''}</div></div>
    ${c?`<p>${escH(spDesc(sp))}</p><div class="vstat">${st.map(([l,v])=>`<span>${l}</span><span class="n">${v}</span><div class="vbar"><i style="width:${Math.min(100,v/80*100)}%"></i></div>`).join('')}</div><table class="vt"><tr><th class="n" style="width:60px">Lv</th><th>Move</th><th>Type</th></tr>${S0.learn.map(([l,m])=>`<tr><td class="n">${l}</td><td>${escH(MV[m].n)}</td><td>${chip(MV[m].t)}</td></tr>`).join('')}</table>`:`<p>${s?'You have seen this creature but not caught it yet. Catch one to learn more about it.':'You have not met this creature yet.'}</p>`}
-   <p><b>Found in:</b> ${zs||'not found in the wild'}</p>${creatorOpen()?`<button class="vbtn ghost sm" data-act="editSp" data-sp="${sp}">Edit in Creator</button>`:''}`)}
+   <p><b>Found in:</b> ${zs||'not found in the wild'}</p>${c?(S0.evo||[]).filter(e=>SP[e.to]).map(e=>`<p><b>Evolves into:</b> ${G.seen[e.to]||G.caught[e.to]?escH(SP[e.to].n):'???'} at Lv ${e.lv}</p>`).join(''):''}${creatorOpen()?`<button class="vbtn ghost sm" data-act="editSp" data-sp="${sp}">Edit in Creator</button>`:''}`)}
 
 PAGES.profile=()=>{const id=String(Math.abs([...G.name].reduce((h,c)=>(h*131+c.charCodeAt(0))|0,7))%1e9).padStart(9,'0');const hrs=Math.floor((G.played||0)/3600),mins=Math.floor((G.played||0)%3600/60);
   return head('Trainer Card','Your records and achievements')+`<div class="vcard vprof"><img class="px" src="${trImg(G.look)}" alt="Your trainer"><div><h2 class="vpx" style="border:0;font-size:34px;margin:0">${escH(G.name)} <span style="font-size:22px;color:${G.gender==='Girl'?'#d04a7a':G.gender==='Boy'?'#2a6ad0':'#5a7a80'}">${G.gender==='Girl'?'&#9792;':G.gender==='Boy'?'&#9794;':''}</span></h2>
@@ -1210,7 +1212,7 @@ async function explore(id){const z=ZONES.find(x=>x.id===id);if(busy||!z||G.tlv<z
     const res=await runBattle({sp,lv},z.kind,`${z.n} · wild encounter`);G.stats.battles++;const n=SP[sp].n;
     if(res.r==='win'){const x=5+lv;G.stats.wins++;gainTXP(x);zlog(id,`Defeated a wild ${n} (Lv ${lv}). +${res.coins} coins, +${x} trainer points.`,'win')}
     else if(res.r==='caught'){const x=10+(had?0:15);gainTXP(x);zlog(id,`Caught a wild ${n}!${had?'':' New catalog entry!'} +${x} trainer points.`,'catch');toast(`${n} was caught!`,'gold')}
-    else if(res.r==='lost'){zlog(id,`Your party fainted against a wild ${n}. They were carried to the Rest House and healed.`,'bad')}
+    else if(res.r==='lost'){zlog(id,`Your party fainted against a wild ${n}. Let them recover at the Rest House.`,'bad')}
     else zlog(id,`You got away from a wild ${n}.`)}
   else if(r<.85){const q=Math.random();
     if(q<.45){const c=20+rnd(61);G.money+=c;zlog(id,`You found ${c} coins hidden in the grass.`,'win')}
@@ -1330,8 +1332,41 @@ async function challenge(tid){const T0=TRAINERS.find(t=>t.id===tid);if(!T0||busy
   busy=true;G.beaten=G.beaten||{};const n=G.beaten[tid]||0,lvSum=T0.team.reduce((a,t)=>a+t[1],0),prize=Math.round(lvSum*(n?18:36));
   const res=await runBattle({trainer:{...T0,team:T0.team.map(([sp,lv])=>({sp,lv})),prize}},z.kind,`${z.n} · ${T0.cls} ${T0.n}`);G.stats.battles++;
   if(res.r==='win'){G.beaten[tid]=n+1;G.stats.wins++;const x=n?Math.round(lvSum/4):10+Math.round(lvSum/2);gainTXP(x);zlog(z.id,`You beat ${T0.cls} ${T0.n}! +${res.coins} coins, +${x} trainer points.`,'win');toast(`You beat ${T0.cls} ${T0.n}!`,'gold')}
-  else zlog(z.id,`${T0.cls} ${T0.n} won this time. Your party was healed at the Rest House.`,'bad');
+  else zlog(z.id,`${T0.cls} ${T0.n} won this time. Rest your party at the Rest House.`,'bad');
   checkMedals();saveAcc();busy=false;render()}
+
+/* ================= EVOLVED FORMS (built-in) ================= */
+Object.assign(SP,{
+ pyrolynx:{n:'Pyrolynx',t:'fire',b:[64,82,58,84],cr:45,xp:142,learn:[[1,'bash'],[1,'snarl'],[5,'cinder'],[11,'chomp'],[17,'blaze'],[24,'fluff']],
+  pal:['#7a2416','#d8482a','#f47a3a','#ffd27a','#ffb020','#fff06a',K,WH],
+  draw(h,b){h.p([[44,46],[60,30],[57,18],[63,8],[52,20],[48,36]],'#ffb020');h.p([[47,44],[56,30],[55,22],[51,32]],'#fff06a');
+   h.r(18,48,7,12,'#7a2416');h.r(39,48,7,12,'#7a2416');h.e(21,60,5,3,'#7a2416');h.e(42,60,5,3,'#7a2416');
+   h.se(32,43,17,13,['#7a2416','#d8482a','#f47a3a']);
+   h.p([[14,28],[16,6],[22,16],[28,2],[33,14],[39,2],[43,16],[49,6],[50,28]],'#ffb020');h.p([[20,26],[24,10],[29,18],[33,8],[37,18],[42,10],[44,26]],'#fff06a');
+   h.se(32,27,13,11,['#7a2416','#d8482a','#f47a3a']);h.p([[19,22],[16,9],[26,17]],'#d8482a');h.p([[45,22],[48,9],[38,17]],'#d8482a');
+   if(b){h.e(32,38,7,9,'#f47a3a');h.r(31,30,2,14,'#d8482a');return}
+   h.e(32,32,6,4,'#ffd27a');h.p([[23,25],[29,24],[28,28]],K);h.p([[41,25],[35,24],[36,28]],K);h.r(25,25,1,1,WH);h.r(38,25,1,1,WH);h.r(31,30,2,1,'#7a2416');h.e(32,46,8,6,'#ffd27a')}},
+ cascadrop:{n:'Cascadrop',t:'water',b:[70,66,76,62],cr:45,xp:142,learn:[[1,'bash'],[1,'brace'],[5,'jet'],[12,'chomp'],[18,'tidal'],[26,'pebble']],
+  pal:['#183a7a','#2f6fd0','#5aa8f0','#b6e4ff','#22c0b0','#7ff0e0',K,WH],
+  draw(h,b){h.e(10,40,6,10,'#2f6fd0',.4);h.e(54,40,6,10,'#2f6fd0',-.4);h.e(8,47,4,3,'#7ff0e0');h.e(56,47,4,3,'#7ff0e0');
+   h.e(22,60,7,3,'#183a7a');h.e(42,60,7,3,'#183a7a');
+   h.p([[32,5],[14,33],[50,33]],'#183a7a');h.p([[32,7],[15,33],[49,33]],'#2f6fd0');h.se(32,43,21,18,['#183a7a','#2f6fd0','#5aa8f0']);
+   h.p([[32,1],[26,12],[38,12]],'#22c0b0');h.p([[25,7],[17,10],[24,15]],'#22c0b0');h.p([[39,7],[47,10],[40,15]],'#22c0b0');h.r(31,3,2,6,'#7ff0e0');
+   if(b){h.e(26,36,3,3,'#b6e4ff');h.e(38,46,3,3,'#b6e4ff');h.e(30,52,2,2,'#b6e4ff');return}
+   h.e(32,51,13,7,'#b6e4ff');h.e(24,37,4,4,WH);h.e(40,37,4,4,WH);h.e(25,38,2,3,K);h.e(39,38,2,3,K);h.r(20,32,7,2,'#183a7a');h.r(37,32,7,2,'#183a7a');h.r(28,46,8,1,'#183a7a')}},
+ thornback:{n:'Thornback',t:'grass',b:[72,74,78,50],cr:45,xp:142,learn:[[1,'bash'],[1,'snarl'],[5,'sap'],[10,'leaf'],[18,'root'],[26,'boulder']],
+  pal:['#1f5a22','#3d9a3a','#6fd05a','#5a3a1e','#a8784a','#e0b888','#ff7ab0','#ffd0e4',K,WH],
+  draw(h,b){for(let a=-3.05;a<=-.05;a+=.32){h.e(32+Math.cos(a)*24,42+Math.sin(a)*21,6,12,'#1f5a22',a+Math.PI/2);h.e(32+Math.cos(a)*22,41+Math.sin(a)*19,4.5,10,'#3d9a3a',a+Math.PI/2)}
+   h.r(15,52,9,9,'#5a3a1e');h.r(40,52,9,9,'#5a3a1e');h.r(16,52,4,7,'#a8784a');
+   h.se(32,45,21,16,['#5a3a1e','#a8784a','#e0b888']);
+   if(b){h.e(32,38,18,14,'#1f5a22');h.e(31,36,16,12,'#3d9a3a');for(let i=0;i<7;i++)h.e(20+i*4,32+(i%2)*7,2,5,'#6fd05a',.4);return}
+   h.e(32,50,14,9,'#e0b888');h.p([[22,40],[29,42],[22,44]],'#5a3a1e');h.p([[42,40],[35,42],[42,44]],'#5a3a1e');h.e(26,45,2,3,K);h.e(38,45,2,3,K);h.r(25,44,1,1,WH);h.r(37,44,1,1,WH);h.e(32,51,2.5,2,'#5a3a1e');
+   h.p([[24,54],[27,58],[28,54]],'#6fd05a');h.p([[40,54],[37,58],[36,54]],'#6fd05a');
+   for(const[x,y]of[[22,20],[32,15],[42,20]]){h.e(x-2.5,y,2.5,2.5,'#ff7ab0');h.e(x+2.5,y,2.5,2.5,'#ff7ab0');h.e(x,y-2.5,2.5,2.5,'#ff7ab0');h.e(x,y+2.5,2.5,2.5,'#ff7ab0');h.e(x,y,1.5,1.5,'#ffd0e4')}}}});
+Object.assign(DESC,{pyrolynx:'Its blazing mane grows wilder the more it trusts its trainer. It can leap across rooftops in a single bound.',cascadrop:'It can carry a small river in its body. When angry, it fires water hard enough to split stone.',thornback:'A walking garden. Birds nest in the leaves on its back, and it protects them fiercely.'});
+for(const id of['pyrolynx','cascadrop','thornback']){const s=SP[id],o={outline:s.outline||K};const f=pix(64,s.pal,h=>s.draw(h,false),o),bk=pix(64,s.pal,h=>s.draw(h,true),{...o,flip:true});SPR[id]={f,b:bk,wf:whiten(f),wb:whiten(bk),i:pix(32,s.pal,h=>s.draw(h,false),{...o,scale:.5})}}
+SP.emberkit.evo=[{to:'pyrolynx',lv:16}];SP.dropple.evo=[{to:'cascadrop',lv:16}];SP.mossling.evo=[{to:'thornback',lv:16}];
+DEX.splice(DEX.indexOf('emberkit')+1,0,'pyrolynx');DEX.splice(DEX.indexOf('dropple')+1,0,'cascadrop');DEX.splice(DEX.indexOf('mossling')+1,0,'thornback');
 
 /* ================= CREATOR MODE ================= */
 const BASE={SP:{},MV:{},POOL:{},DEX:DEX.slice(),SPR:{}};
@@ -1362,7 +1397,7 @@ const imgCanvas=url=>new Promise(res=>{const im=new Image();im.onload=()=>{const
 const spDesc=sp=>SP[sp].desc!=null?SP[sp].desc:(DESC[sp]||'');
 async function applyMods(){
   for(const k of Object.keys(SP))if(!BASE.SP[k])delete SP[k];
-  for(const k in BASE.SP)SP[k]={...BASE.SP[k],learn:BASE.SP[k].learn.map(x=>x.slice()),b:BASE.SP[k].b.slice()};
+  for(const k in BASE.SP)SP[k]={...BASE.SP[k],learn:BASE.SP[k].learn.map(x=>x.slice()),b:BASE.SP[k].b.slice(),evo:(BASE.SP[k].evo||[]).map(e=>({...e}))};
   for(const k of Object.keys(MV))if(!BASE.MV[k])delete MV[k];
   for(const k in BASE.MV)MV[k]={...BASE.MV[k]};
   for(const k in MOD.moves)MV[k]={...(MV[k]||{}),...MOD.moves[k]};
@@ -1395,7 +1430,7 @@ const AFTER={};
 AFTER.creator=AFTER['creator-moves']=AFTER['creator-pack']=()=>{const f=$('cUnlock');if(f)f.onsubmit=async e=>{e.preventDefault();const c=creatorRec();if(c&&c.hash===await hashPw('creator',$('cPass').value)){try{sessionStorage.setItem(CK,UID)}catch(_){}render()}else $('cErr').textContent='Wrong passcode.'}};
 
 function draftOf(id){const s=SP[id],hab={};ZONES.forEach(z=>{const p=z.pool.find(x=>x[0]===id);if(p)hab[z.id]=p[1]});
-  return{id,n:s.n,t:s.t,b:s.b.slice(),cr:s.cr,xp:s.xp,float:!!s.float,desc:spDesc(id),learn:s.learn.map(x=>x.slice()),hab}}
+  return{id,n:s.n,t:s.t,b:s.b.slice(),cr:s.cr,xp:s.xp,float:!!s.float,desc:spDesc(id),learn:s.learn.map(x=>x.slice()),hab,evo:(s.evo||[]).map(e=>({...e}))}}
 const inp=(id,v,extra='')=>`<input id="${id}" value="${escH(v)}" ${extra}>`;
 const moveOpts=sel=>Object.keys(MV).filter(k=>k!=='flail').sort((a,b)=>MV[a].n.localeCompare(MV[b].n)).map(k=>`<option value="${k}" ${k===sel?'selected':''}>${escH(MV[k].n)} (${TYPES[MV[k].t][0]})</option>`).join('');
 PAGES.creator=()=>{if(!creatorOpen())return creatorGate();
@@ -1413,6 +1448,8 @@ PAGES.creator=()=>{if(!creatorOpen())return creatorGate();
     <label class="chk"><input id="f_fl" type="checkbox" ${d.float?'checked':''}> Floats above the ground in battle</label>
     <fieldset class="w"><legend>Moves learned by level</legend><table class="vt"><tr><th style="width:90px">Level</th><th>Move</th><th></th></tr>${d.learn.map((x,i)=>`<tr><td><input class="ls_l" data-i="${i}" type="number" min="1" max="100" value="${x[0]}" aria-label="Level"></td><td><select class="ls_m" data-i="${i}" aria-label="Move">${moveOpts(x[1])}</select></td><td class="n"><button type="button" class="vbtn ghost sm" data-act="lsDel" data-i="${i}" ${d.learn.length<2?'disabled':''} aria-label="Remove move">&times;</button></td></tr>`).join('')}</table>
      <button type="button" class="vbtn ghost sm" data-act="lsAdd" style="margin-top:8px">+ Add move</button> <span class="vnote">Creatures start with the last 4 moves at or below their level.</span></fieldset>
+    <fieldset class="w"><legend>Evolution</legend>${d.evo.length?`<table class="vt"><tr><th>Evolves into</th><th style="width:110px">At level</th><th></th></tr>${d.evo.map((e,i)=>`<tr><td><select class="ev_t" data-i="${i}" aria-label="Evolves into">${DEX.filter(sp=>sp!==id).map(sp=>`<option value="${sp}" ${sp===e.to?'selected':''}>${escH(SP[sp].n)}</option>`).join('')}</select></td><td><input class="ev_l" data-i="${i}" type="number" min="2" max="100" value="${e.lv}" aria-label="Level"></td><td class="n"><button type="button" class="vbtn ghost sm" data-act="evDel" data-i="${i}" aria-label="Remove evolution">&times;</button></td></tr>`).join('')}</table>`:'<p class="vnote" style="margin:0 0 6px">This species does not evolve.</p>'}
+     <button type="button" class="vbtn ghost sm" data-act="evAdd" style="margin-top:8px">+ Add evolution</button> <span class="vnote">It evolves at the end of a battle once it reaches the level. With several options, the player picks one.</span></fieldset>
     <fieldset class="w"><legend>Where it lives in the wild</legend><p class="vnote" style="margin:0 0 6px">Tick an area and set how common it is (1 rare &ndash; 50 very common). Leave all unticked to remove it from the wild.</p><div class="vhab">${ZONES.map(z=>`<label><input type="checkbox" class="hb_c" data-z="${z.id}" ${d.hab[z.id]?'checked':''}><img class="px" src="${IC[z.ic]}" alt="">${z.n}<input type="number" class="hb_w" data-z="${z.id}" min="1" max="50" value="${d.hab[z.id]||10}" aria-label="${z.n} weight"></label>`).join('')}</div></fieldset>
     <div class="w vrow"><button class="vbtn gold" type="submit">Save species</button>${modded&&!custom?'<button type="button" class="vbtn ghost" data-act="spReset">Restore original</button>':''}${custom?`<button type="button" class="vbtn red" data-act="spDel">${UI.del===3?'Tap again to delete':'Delete species'}</button>`:''}<span class="verr" id="spErr"></span></div></form>`}
   else body=spriteEditorHTML(id);
@@ -1422,12 +1459,13 @@ PAGES.creator=()=>{if(!creatorOpen())return creatorGate();
 function readDraft(){const d=UI.draft;if(!$('spF'))return d;d.n=$('f_n').value.trim();d.t=$('f_t').value;d.desc=$('f_d').value.trim();d.b=[0,1,2,3].map(i=>clamp(Math.round(+$('f_b'+i).value||10),10,150));
   d.cr=clamp(Math.round(+$('f_cr').value||1),1,255);d.xp=clamp(Math.round(+$('f_xp').value||10),10,300);d.float=$('f_fl').checked;
   d.learn=[...document.querySelectorAll('.ls_l')].map(el=>[clamp(Math.round(+el.value||1),1,100),document.querySelector(`.ls_m[data-i="${el.dataset.i}"]`).value]);
+  d.evo=[...document.querySelectorAll('.ev_t')].map(el=>({to:el.value,lv:clamp(Math.round(+document.querySelector(`.ev_l[data-i="${el.dataset.i}"]`).value||2),2,100)}));
   d.hab={};document.querySelectorAll('.hb_c').forEach(c=>{if(c.checked)d.hab[c.dataset.z]=clamp(Math.round(+document.querySelector(`.hb_w[data-z="${c.dataset.z}"]`).value||10),1,50)});return d}
 AFTER.creator=(prev=>()=>{prev();const f=$('spF');if(f){f.onsubmit=async e=>{e.preventDefault();const d=readDraft();
   if(!/^[A-Za-z][A-Za-z0-9 \-']{1,13}$/.test(d.n))return $('spErr').textContent='Name: 2 to 14 letters.';
   if(DEX.some(sp=>sp!==d.id&&SP[sp].n.toLowerCase()===d.n.toLowerCase()))return $('spErr').textContent='Another species already has that name.';
   d.learn.sort((a,b)=>a[0]-b[0]);const o=MOD.species[d.id]||{};
-  MOD.species[d.id]={...o,n:d.n,t:d.t,b:d.b,cr:d.cr,xp:d.xp,float:d.float,desc:d.desc,learn:d.learn,hab:d.hab};
+  MOD.species[d.id]={...o,n:d.n,t:d.t,b:d.b,cr:d.cr,xp:d.xp,float:d.float,desc:d.desc,learn:d.learn,hab:d.hab,evo:d.evo.filter(e=>e.to&&e.to!==d.id)};
   if(!saveMod())return;await applyMods();UI.draft=null;sfx('ok');toast(`${d.n} saved.`,'gold');render()};
   f.oninput=()=>{readDraft()};f.onchange=()=>{readDraft()}}
   if($('pe'))peInit()})(AFTER.creator);
@@ -1505,6 +1543,8 @@ Object.assign(ACT,{
   edTab:d=>{if(UI.edTab!=='sprite')readDraft();UI.edTab=d.t;render()},
   lsAdd:()=>{readDraft();UI.draft.learn.push([Math.min(100,(UI.draft.learn.at(-1)||[1])[0]+5),'bash']);render()},
   lsDel:d=>{readDraft();UI.draft.learn.splice(+d.i,1);render()},
+  evAdd:()=>{readDraft();const t=DEX.find(sp=>sp!==UI.draft.id);if(t)UI.draft.evo.push({to:t,lv:16});render()},
+  evDel:d=>{readDraft();UI.draft.evo.splice(+d.i,1);render()},
   spNew:async()=>{const id='c'+Date.now().toString(36);let k=1;while(DEX.some(sp=>SP[sp].n==='Newmon'+(k>1?k:'')))k++;
     MOD.species[id]={n:'Newmon'+(k>1?k:''),t:'normal',b:[45,45,45,45],cr:120,xp:60,float:false,desc:'',learn:[[1,'bash'],[1,'snarl']],hab:{}};MOD.order.push(id);
     if(!saveMod())return;await applyMods();UI.edSp=id;UI.draft=null;UI.edTab='details';PE.px=null;render();toast('New species created. Give it a name and a sprite!','gold')},
@@ -1561,13 +1601,13 @@ const GYMS=[
  {id:'g5',t:'wind',n:'Skye',badge:'Gale',lv:9,look:1,team:[['gustling',18],['puffnimbus',19],['gustling',20],['puffnimbus',21]],quote:'You flew past every gust I threw at you.'},
  {id:'g6',t:'shadow',n:'Nox',badge:'Dusk',lv:11,look:9,team:[['gloomcap',21],['shadeling',22],['gloomcap',23],['shadeling',24]],quote:'Even the darkness could not hide from you.'},
  {id:'g7',t:'rock',n:'Petra',badge:'Crag',lv:13,look:0,team:[['bouldo',24],['quartzling',25],['bouldo',26],['quartzling',27]],quote:'You cracked my defense wide open.'},
- {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',27],['emberkit',28],['cindermole',29],['emberkit',30],['cindermole',31]],quote:'That fire in you is the real thing. Go to the Summit!'}];
+ {id:'g8',t:'fire',n:'Ignis',badge:'Flare',lv:15,look:6,team:[['cindermole',27],['pyrolynx',28],['cindermole',29],['pyrolynx',30],['cindermole',31]],quote:'That fire in you is the real thing. Go to the Summit!'}];
 const LEAGUE={lv:17,members:[
  {cls:'Elite Four',n:'Aurelio',look:8,team:[['bouldo',33],['quartzling',34],['sparkern',34],['cindermole',35]],quote:'Solid work. The next room will not be so kind.'},
  {cls:'Elite Four',n:'Mirela',look:5,team:[['coralisk',34],['dropple',35],['puffnimbus',35],['gustling',36]],quote:'Calm waters, strong currents... you handled both.'},
  {cls:'Elite Four',n:'Corvin',look:9,team:[['shadeling',35],['gloomcap',36],['shadeling',36],['gloomcap',37]],quote:'You walked through the dark without fear.'},
- {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',36],['sparkern',37],['emberkit',37],['mossling',38]],quote:'Only the Champion stands between you and glory.'},
- {cls:'Champion',n:'Rhea',look:2,team:[['gustling',38],['quartzling',39],['coralisk',39],['cindermole',40],['sparkern',40],['gloomcap',41]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
+ {cls:'Elite Four',n:'Solange',look:1,team:[['buzzlet',36],['sparkern',37],['pyrolynx',37],['thornback',38]],quote:'Only the Champion stands between you and glory.'},
+ {cls:'Champion',n:'Rhea',look:2,team:[['gustling',38],['quartzling',39],['cascadrop',39],['cindermole',40],['sparkern',40],['gloomcap',41]],quote:'A new Champion is born. Welcome to the Hall of Fame!'}]};
 const GKIND={normal:'meadow',grass:'meadow',water:'shore',electric:'peak',wind:'peak',shadow:'woods',rock:'cave',fire:'cave'};
 const BADGE={};GYMS.forEach((g,i)=>{const c=TYPES[g.t][1],d=shade(c,-.45),l=shade(c,.45);
   BADGE[g.id]=pix(16,[c,d,l,'#ffd23f','#ffffff'],h=>{const sh=[()=>h.e(8,8,6,6,c),()=>h.e(8,8,6,4,c,-.7),()=>h.p([[8,1],[13,10],[8,15],[3,10]],c),()=>h.p([[9,1],[3,9],[8,9],[6,15],[13,6],[8,6]],c),
@@ -1826,7 +1866,59 @@ ACT.tClaim=d=>{const r=G.myTrades[+d.i];if(!r||Date.now()<r.ready)return;G.myTra
 const _townL=townL;townL=function(){const t=_townL();t.splice(5,0,['gamecenter','Game Center','dice',GC_LV],['expeditions','Explorer Rumble','compass',EXP_LV],['ranch','Ranch','barn',RANCH_LV],['auction','Auction House','gavel',AUC_LV],['trade','Trade Station','globe',TR_LV]);return t};
 const _group=group;group=function(r){if(r.startsWith('gc-')||['gamecenter','expeditions','ranch','auction','trade'].includes(r))return'town';return _group(r)};
 const _sideHTML=sideHTML;sideHTML=function(gr,r){return _sideHTML(gr,r.startsWith('gc-')?'gamecenter':r)};
-const _party=PAGES.party;PAGES.party=()=>{const a=(G.away||[]).length,m=(G.myAuc||[]).length+(G.myTrades||[]).length;return _party()+(a||m?`<p class="vnote">${a?`${a} creature${a>1?'s are':' is'} away (<a href="#expeditions">expeditions</a> / <a href="#ranch">ranch</a>). `:''}${m?`${m} listed at the <a href="#auction">Auction House</a> or <a href="#trade">Trade Station</a>.`:''}</p>`:'')};
+const _party=PAGES.party;PAGES.party=()=>{const a=(G.away||[]).filter(x=>x.job.t!=='rest').length,m=(G.myAuc||[]).length+(G.myTrades||[]).length;return _party()+(a||m?`<p class="vnote">${a?`${a} creature${a>1?'s are':' is'} away (<a href="#expeditions">expeditions</a> / <a href="#ranch">ranch</a>). `:''}${m?`${m} listed at the <a href="#auction">Auction House</a> or <a href="#trade">Trade Station</a>.`:''}</p>`:'')};
+
+/* ================= EVOLUTION ================= */
+function evoTargets(m){if(!SP[m.sp])return[];if(m.noEvo&&m.noEvo>=m.lv)return[];return(SP[m.sp].evo||[]).filter(e=>SP[e.to]&&m.lv>=e.lv)}
+let EVOBG=null;
+function drawEvo(t){if(!EVOBG){EVOBG=mkc(W,112);const g=EVOBG.getContext('2d');for(let y=0;y<112;y++){g.fillStyle=y%6<3?'#e6f6ee':'#d6eee4';g.fillRect(0,y,W,1)}g.fillStyle='#bfe2d4';for(let i=0;i<40;i++)g.fillRect((i*53)%W,(i*29)%112,2,2)}
+  ctx.drawImage(EVOBG,0,0);const im=S.evo.img,bob=Math.round(Math.sin(t/300)*1.5);ctx.drawImage(im,W/2-32,22+bob)}
+async function evoScene(m,to){
+  boxOn('e',false);boxOn('p',false);S.enemy=S.player=S.trainer=S.foeTr=null;S.bars=false;S.balls=[];
+  const a=SPR[m.sp],b=SPR[to],old=nm(m);S.evo={img:a.f};stopMusic();
+  await say(`What? ${old} is evolving!`);
+  TX.textContent='';const sp=document.createElement('span');sp.textContent='(Press B to stop it)';sp.style.opacity='.75';TX.appendChild(sp);
+  let cancel=false;keyH=k=>{if(k==='b')cancel=true};clickH=null;
+  const t0=performance.now(),dur=4200;let last=-1;
+  while(!cancel){const el=performance.now()-t0;if(el>=dur)break;const per=420-360*(el/dur),ph=Math.floor(el/per)%2;S.evo.img=ph?b.wf:a.wf;if(ph!==last){last=ph;tone(ph?660:520,.06,'triangle',.05)}
+    if(Math.random()<.3)P({x:W/2-28+rnd(56),y:90,vy:-40-rnd(40),c:Math.random()<.5?'#ffffff':'#ffd23f',s:2,life:700});await sleep(30)}
+  keyH=null;
+  if(cancel){S.evo.img=a.f;sfx('err');await say(`Huh? ${old} stopped evolving!`);m.noEvo=m.lv;S.evo=null;return false}
+  S.flashC='#fff';S.flash=1;S.evo.img=b.f;await tween(600,p=>S.flash=1-p);S.flash=0;
+  const o=m.mhp;m.sp=to;calc(m);m.hp=Math.min(m.mhp,m.hp+Math.max(0,m.mhp-o));G.seen[to]=1;G.caught[to]=1;delete m.noEvo;cry(to);sfx('catch');
+  for(let i=0;i<16;i++){const ang=i/16*6.28;P({x:W/2,y:54,vx:Math.cos(ang)*80,vy:Math.sin(ang)*80,c:'#ffd23f',s:3,life:500})}
+  await say(`Congratulations! Your ${old} evolved into ${SP[to].n}!`);
+  for(const[l,id]of SP[to].learn)if(l===m.lv&&MV[id])await learn(m,id);
+  S.evo=null;return true}
+async function evolveParty(list){for(const m of list){const ev=evoTargets(m);if(!ev.length)continue;let to=ev[0].to;
+  if(ev.length>1){S.evo={img:SPR[m.sp].f};await say(`${nm(m)} is ready to evolve! Into which form?`,'none');const c=$('choice');c.className='panel';
+    const k=await menu(c,ev.map(e=>({label:SP[e.to].n.toUpperCase()})).concat([{label:"DON'T EVOLVE"}]),{cancel:true});c.className='panel hide';
+    if(k<0||k>=ev.length){m.noEvo=m.lv;S.evo=null;continue}to=ev[k].to}
+  await evoScene(m,to)}save()}
+async function evolveStandalone(list){if(!list.some(m=>evoTargets(m).length))return;
+  battleOn=true;$('bhead').textContent='Evolution';show('battle');document.body.style.overflow='hidden';fit();audio();S.bg=null;S.black=0;S.stripes=null;show('bottom');TX.textContent='';
+  await evolveParty(list);await tween(300,p=>S.black=p);
+  show('battle',false);document.body.style.overflow='';battleOn=false;keyH=clickH=null;S.evo=null;TX.textContent='';stopMusic();checkMedals();saveAcc();render()}
+const _useOn2=ACT.useOn;ACT.useOn=d=>{const m=party[+d.i];_useOn2(d);if(ITEM[d.id].k==='treat'&&m)evolveStandalone([m])};
+
+/* ================= REST HOUSE (timed) ================= */
+const REST_FULL=30;
+function restMs(m){const miss=(m.mhp-Math.max(0,m.hp))/m.mhp,pp=m.moves.some(s=>MV[s.id]&&s.pp<MV[s.id].pp);if(miss<=0&&!pp)return 0;return Math.max(pp&&miss<.17?5:1,Math.round(REST_FULL*miss))*60000}
+const restFrac=a=>clamp((Date.now()-a.job.start)/(a.job.end-a.job.start),0,1);
+function restHp(a){return Math.floor(a.job.hp0+(a.m.mhp-a.job.hp0)*restFrac(a))}
+function backFromRest(a){const arr=a.job.from==='party'&&party.length<6?party:G.box;a.m.st={atk:0,def:0};arr.push(a.m)}
+function settleRest(){if(!G||!G.away)return;const now=Date.now();for(const a of G.away.slice())if(a.job.t==='rest'&&now>=a.job.end){a.m.hp=a.m.mhp;a.m.moves.forEach(s=>{if(MV[s.id])s.pp=MV[s.id].pp});G.away.splice(G.away.indexOf(a),1);backFromRest(a);toast(`${nm(a.m)} is fully rested!`)}}
+const _render=render;render=function(){if(G&&!battleOn)settleRest();_render()};
+PAGES.rest=()=>{G.away=G.away||[];const resting=G.away.filter(a=>a.job.t==='rest'),now=Date.now();const cand=[];party.forEach((m,i)=>{if(restMs(m))cand.push(['party',i,m])});G.box.forEach((m,i)=>{if(restMs(m))cand.push(['box',i,m])});
+  return head('Rest House','A warm bed and a hot meal')+`<div class="vcard"><p style="margin:0">Leave tired creatures here to recover their HP and PP. A creature with no HP left needs <b>${REST_FULL} minutes</b> to recover fully; lightly hurt ones are quicker. Resting creatures can't battle or explore until they're back. Potions still heal instantly.</p></div>
+   <h3 class="vh3">Resting now</h3>${resting.length?`<div class="vtrs">${resting.map(a=>{const hp=restHp(a);return`<div class="vtr"><img class="px" src="${imI(a.m.sp)}" alt=""><div style="flex:1;min-width:0"><b>${nm(a.m)}</b> Lv ${a.m.lv}<div class="vbar" style="margin:4px 0"><i class="${hpCls(hp,a.m)}" style="width:${hp/a.m.mhp*100}%"></i></div><span class="vnote">Fully rested in <b data-end="${a.job.end}">${fmtDur(a.job.end-now)}</b></span></div><button class="vbtn ghost sm" data-act="restBack" data-i="${G.away.indexOf(a)}">Take back now</button></div>`}).join('')}</div><p class="vnote">Taking a creature back early keeps only the HP it has recovered so far.</p>`:'<p>Nobody is resting right now.</p>'}
+   <h3 class="vh3">Who needs a rest?</h3>${cand.length?`<table class="vt">${cand.map(([w,i,m])=>`<tr><td><img class="px" src="${imI(m.sp)}" alt=""></td><td><b>${nm(m)}</b> Lv ${m.lv}<br><span class="vnote">${w==='party'?'In your party':'In storage'} &middot; HP ${Math.max(0,m.hp)}/${m.mhp}</span></td><td style="width:28%">${hpb(m)}</td><td class="n">${Math.round(restMs(m)/60000)} min</td><td class="n"><button class="vbtn sm" data-act="restOne" data-w="${w}" data-i="${i}">Rest</button></td></tr>`).join('')}</table>
+    ${cand.filter(c=>c[0]==='party').length>1?'<div style="margin-top:10px"><button class="vbtn gold" data-act="restParty">Rest the whole party</button></div>':''}`:'<p>All your creatures are in top shape!</p>'}`};
+function startRest(w,i){const arr=w==='party'?party:G.box,m=arr[i];if(!m)return null;const ms=restMs(m);if(!ms)return null;arr.splice(i,1);const now=Date.now();G.away=G.away||[];G.away.push({m,job:{t:'rest',start:now,end:now+ms,hp0:Math.max(0,m.hp),from:w}});return m}
+ACT.restOne=d=>{const m=startRest(d.w,+d.i);if(!m)return;sfx('heal');saveAcc();render();toast(`${nm(m)} is resting.`)};
+ACT.restParty=()=>{let n=0;for(let i=party.length-1;i>=0;i--)if(startRest('party',i))n++;if(!n)return;sfx('heal');saveAcc();render();toast(`${n} creatures are resting.`)};
+ACT.restBack=d=>{const a=G.away[+d.i];if(!a||a.job.t!=='rest')return;a.m.hp=restHp(a);G.away.splice(+d.i,1);backFromRest(a);saveAcc();render();toast(`${nm(a.m)} came back with ${a.m.hp}/${a.m.mhp} HP.`)};
+const _party2=PAGES.party;PAGES.party=()=>{const r=(G.away||[]).filter(a=>a.job.t==='rest').length;return _party2()+(r?`<p class="vnote">${r} creature${r>1?'s are':' is'} resting at the <a href="#rest">Rest House</a>.</p>`:'')};
 
 /* ---------- shell ---------- */
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;if(touch)document.body.classList.add('touch');
