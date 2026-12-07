@@ -221,6 +221,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:14px}
 .vup{margin-top:8px}.vup summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--teal);min-height:32px;display:flex;align-items:center}
 .vlockst{background:#f2f4f2;border-style:dashed}
 .wbob{animation:wbob .7s steps(2) infinite}@keyframes wbob{50%{transform:translateY(-3px)}}
+.vskill{display:inline-flex;align-items:center;gap:3px;background:#e8eef8;color:#2a3a6a;border-radius:6px;padding:1px 7px 1px 3px;font-size:12px;font-weight:700;white-space:nowrap}.vskill img{width:16px;height:16px}
 @media (max-width:760px){
   #vwrap{grid-template-columns:minmax(0,1fr)}
   #vside{border-right:0;border-bottom:2px solid var(--mint2);display:flex;overflow-x:auto;gap:4px;padding:8px}

@@ -27,7 +27,7 @@ const imgCanvas=url=>new Promise(res=>{const im=new Image();im.onload=()=>{const
 const spDesc=sp=>SP[sp].desc!=null?SP[sp].desc:(DESC[sp]||'');
 async function applyMods(){
   for(const k of Object.keys(SP))if(!BASE.SP[k])delete SP[k];
-  for(const k in BASE.SP)SP[k]={...BASE.SP[k],learn:BASE.SP[k].learn.map(x=>x.slice()),b:BASE.SP[k].b.slice(),evo:(BASE.SP[k].evo||[]).map(e=>({...e}))};
+  for(const k in BASE.SP)SP[k]={...BASE.SP[k],learn:BASE.SP[k].learn.map(x=>x.slice()),b:BASE.SP[k].b.slice(),evo:(BASE.SP[k].evo||[]).map(e=>({...e})),work:BASE.SP[k].work?{...BASE.SP[k].work}:undefined};
   for(const k of Object.keys(MV))if(!BASE.MV[k])delete MV[k];
   for(const k in BASE.MV)MV[k]={...BASE.MV[k]};
   for(const k in MOD.moves)MV[k]={...(MV[k]||{}),...MOD.moves[k]};
@@ -60,7 +60,7 @@ const AFTER={};
 AFTER.creator=AFTER['creator-moves']=AFTER['creator-pack']=()=>{const f=$('cUnlock');if(f)f.onsubmit=async e=>{e.preventDefault();const c=creatorRec();if(c&&c.hash===await hashPw('creator',$('cPass').value)){try{sessionStorage.setItem(CK,UID)}catch(_){}render()}else $('cErr').textContent='Wrong passcode.'}};
 
 function draftOf(id){const s=SP[id],hab={};ZONES.forEach(z=>{const p=z.pool.find(x=>x[0]===id);if(p)hab[z.id]=p[1]});
-  return{id,n:s.n,t:s.t,b:s.b.slice(),cr:s.cr,xp:s.xp,float:!!s.float,desc:spDesc(id),learn:s.learn.map(x=>x.slice()),hab,evo:(s.evo||[]).map(e=>({...e}))}}
+  return{id,n:s.n,t:s.t,b:s.b.slice(),cr:s.cr,xp:s.xp,float:!!s.float,desc:spDesc(id),learn:s.learn.map(x=>x.slice()),hab,evo:(s.evo||[]).map(e=>({...e})),work:{...workOf(id)}}}
 const inp=(id,v,extra='')=>`<input id="${id}" value="${escH(v)}" ${extra}>`;
 const moveOpts=sel=>Object.keys(MV).filter(k=>k!=='flail').sort((a,b)=>MV[a].n.localeCompare(MV[b].n)).map(k=>`<option value="${k}" ${k===sel?'selected':''}>${escH(MV[k].n)} (${TYPES[MV[k].t][0]})</option>`).join('');
 PAGES.creator=()=>{if(!creatorOpen())return creatorGate();
@@ -78,6 +78,7 @@ PAGES.creator=()=>{if(!creatorOpen())return creatorGate();
     <label class="chk"><input id="f_fl" type="checkbox" ${d.float?'checked':''}> Floats above the ground in battle</label>
     <fieldset class="w"><legend>Moves learned by level</legend><table class="vt"><tr><th style="width:90px">Level</th><th>Move</th><th></th></tr>${d.learn.map((x,i)=>`<tr><td><input class="ls_l" data-i="${i}" type="number" min="1" max="100" value="${x[0]}" aria-label="Level"></td><td><select class="ls_m" data-i="${i}" aria-label="Move">${moveOpts(x[1])}</select></td><td class="n"><button type="button" class="vbtn ghost sm" data-act="lsDel" data-i="${i}" ${d.learn.length<2?'disabled':''} aria-label="Remove move">&times;</button></td></tr>`).join('')}</table>
      <button type="button" class="vbtn ghost sm" data-act="lsAdd" style="margin-top:8px">+ Add move</button> <span class="vnote">Creatures start with the last 4 moves at or below their level.</span></fieldset>
+    <fieldset class="w"><legend>Work skills (Base Camp)</legend><div class="vstats4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.keys(SKILLS).map(k=>`<label>${SKILLS[k]}<select class="wk" data-k="${k}">${[0,1,2,3,4].map(v=>`<option value="${v}" ${(d.work[k]||0)===v?'selected':''}>${v?'Level '+v:'None'}</option>`).join('')}</select></label>`).join('')}</div><p class="vnote" style="margin:6px 0 0">Stations accept creatures with the matching skill. Each level makes them work faster.</p></fieldset>
     <fieldset class="w"><legend>Evolution</legend>${d.evo.length?`<table class="vt"><tr><th>Evolves into</th><th style="width:110px">At level</th><th></th></tr>${d.evo.map((e,i)=>`<tr><td><select class="ev_t" data-i="${i}" aria-label="Evolves into">${DEX.filter(sp=>sp!==id).map(sp=>`<option value="${sp}" ${sp===e.to?'selected':''}>${escH(SP[sp].n)}</option>`).join('')}</select></td><td><input class="ev_l" data-i="${i}" type="number" min="2" max="100" value="${e.lv}" aria-label="Level"></td><td class="n"><button type="button" class="vbtn ghost sm" data-act="evDel" data-i="${i}" aria-label="Remove evolution">&times;</button></td></tr>`).join('')}</table>`:'<p class="vnote" style="margin:0 0 6px">This species does not evolve.</p>'}
      <button type="button" class="vbtn ghost sm" data-act="evAdd" style="margin-top:8px">+ Add evolution</button> <span class="vnote">It evolves at the end of a battle once it reaches the level. With several options, the player picks one.</span></fieldset>
     <fieldset class="w"><legend>Where it lives in the wild</legend><p class="vnote" style="margin:0 0 6px">Tick an area and set how common it is (1 rare &ndash; 50 very common). Leave all unticked to remove it from the wild.</p><div class="vhab">${ZONES.map(z=>`<label><input type="checkbox" class="hb_c" data-z="${z.id}" ${d.hab[z.id]?'checked':''}><img class="px" src="${IC[z.ic]}" alt="">${z.n}<input type="number" class="hb_w" data-z="${z.id}" min="1" max="50" value="${d.hab[z.id]||10}" aria-label="${z.n} weight"></label>`).join('')}</div></fieldset>
@@ -90,12 +91,13 @@ function readDraft(){const d=UI.draft;if(!$('spF'))return d;d.n=$('f_n').value.t
   d.cr=clamp(Math.round(+$('f_cr').value||1),1,255);d.xp=clamp(Math.round(+$('f_xp').value||10),10,300);d.float=$('f_fl').checked;
   d.learn=[...document.querySelectorAll('.ls_l')].map(el=>[clamp(Math.round(+el.value||1),1,100),document.querySelector(`.ls_m[data-i="${el.dataset.i}"]`).value]);
   d.evo=[...document.querySelectorAll('.ev_t')].map(el=>({to:el.value,lv:clamp(Math.round(+document.querySelector(`.ev_l[data-i="${el.dataset.i}"]`).value||2),2,100)}));
+  d.work={};document.querySelectorAll('.wk').forEach(el=>{const v=+el.value;if(v>0)d.work[el.dataset.k]=v});
   d.hab={};document.querySelectorAll('.hb_c').forEach(c=>{if(c.checked)d.hab[c.dataset.z]=clamp(Math.round(+document.querySelector(`.hb_w[data-z="${c.dataset.z}"]`).value||10),1,50)});return d}
 AFTER.creator=(prev=>()=>{prev();const f=$('spF');if(f){f.onsubmit=async e=>{e.preventDefault();const d=readDraft();
   if(!/^[A-Za-z][A-Za-z0-9 \-']{1,13}$/.test(d.n))return $('spErr').textContent='Name: 2 to 14 letters.';
   if(DEX.some(sp=>sp!==d.id&&SP[sp].n.toLowerCase()===d.n.toLowerCase()))return $('spErr').textContent='Another species already has that name.';
   d.learn.sort((a,b)=>a[0]-b[0]);const o=MOD.species[d.id]||{};
-  MOD.species[d.id]={...o,n:d.n,t:d.t,b:d.b,cr:d.cr,xp:d.xp,float:d.float,desc:d.desc,learn:d.learn,hab:d.hab,evo:d.evo.filter(e=>e.to&&e.to!==d.id)};
+  MOD.species[d.id]={...o,n:d.n,t:d.t,b:d.b,cr:d.cr,xp:d.xp,float:d.float,desc:d.desc,learn:d.learn,hab:d.hab,work:d.work,evo:d.evo.filter(e=>e.to&&e.to!==d.id)};
   if(!saveMod())return;await applyMods();UI.draft=null;sfx('ok');toast(`${d.n} saved.`,'gold');render()};
   f.oninput=()=>{readDraft()};f.onchange=()=>{readDraft()}}
   if($('pe'))peInit()})(AFTER.creator);

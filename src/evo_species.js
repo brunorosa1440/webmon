@@ -30,3 +30,11 @@ Object.assign(DESC,{pyrolynx:'Its blazing mane grows wilder the more it trusts i
 for(const id of['pyrolynx','cascadrop','thornback']){const s=SP[id],o={outline:s.outline||K};const f=pix(64,s.pal,h=>s.draw(h,false),o),bk=pix(64,s.pal,h=>s.draw(h,true),{...o,flip:true});SPR[id]={f,b:bk,wf:whiten(f),wb:whiten(bk),i:pix(32,s.pal,h=>s.draw(h,false),{...o,scale:.5})}}
 SP.emberkit.evo=[{to:'pyrolynx',lv:16}];SP.dropple.evo=[{to:'cascadrop',lv:16}];SP.mossling.evo=[{to:'thornback',lv:16}];
 DEX.splice(DEX.indexOf('emberkit')+1,0,'pyrolynx');DEX.splice(DEX.indexOf('dropple')+1,0,'cascadrop');DEX.splice(DEX.indexOf('mossling')+1,0,'thornback');
+/* ================= WORK SKILLS ================= */
+const SKILLS={chop:'Chopping',mine:'Mining',gold:'Deep mining',farm:'Farming',spin:'Spinning',craft:'Crafting'};
+const TYPEWORK={grass:{farm:1,chop:1},normal:{chop:1,spin:1},shadow:{gold:1},rock:{mine:1},fire:{craft:1,mine:1},water:{farm:1},wind:{spin:1},electric:{craft:1}};
+const WORKDEF={emberkit:{craft:1,chop:1},pyrolynx:{craft:2,chop:2,mine:1},dropple:{farm:1},cascadrop:{farm:2,mine:1},mossling:{farm:1,chop:1},thornback:{farm:2,chop:2},
+ fluffin:{spin:2,farm:1},gustling:{spin:1},buzzlet:{craft:1,farm:1},sparkern:{craft:2,gold:1},coralisk:{farm:1,spin:1},puffnimbus:{spin:2,farm:1},
+ gloomcap:{chop:1,gold:1,farm:1},shadeling:{gold:1,craft:1},bouldo:{mine:2,gold:1},quartzling:{mine:2,gold:2},cindermole:{mine:2,gold:1,craft:1}};
+for(const k in WORKDEF)if(SP[k])SP[k].work=WORKDEF[k];
+function workOf(sp){const s=SP[sp];if(!s)return{};return s.work?s.work:(TYPEWORK[s.t]||{})}
