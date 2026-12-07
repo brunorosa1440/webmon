@@ -7,6 +7,8 @@
 :root{color-scheme:light;--bg:#0f3438;--panel:#f6f3e6;--ink:#1f2d33;--teal:#1f6f73;--teal2:#2a8a8e;--mint:#e4f0e8;--mint2:#cfe4d8;--gold:#ffd23f;--line:#174a4e}
 body{margin:0;background:var(--bg);background-image:radial-gradient(circle at 12% 8%,rgba(127,220,208,.16),transparent 38%),radial-gradient(circle at 88% 70%,rgba(255,210,63,.07),transparent 40%),radial-gradient(rgba(255,255,255,.05) 1.5px,transparent 1.6px);background-size:auto,auto,22px 22px;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
 #battle{position:fixed;inset:0;z-index:60;background:#0a1d20;display:flex;flex-direction:column;align-items:center;overflow:auto;color:#e9eef5;font-family:Px,monospace;font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0}
+#battle .box .lv,#battle .box .num,#battle .slot .l,#battle .slot .hpn,#battle #minfo span{font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#battle .box .lv{font-size:26px}#battle .box .lv::first-letter{font-size:20px}#battle .box .num{font-size:24px}
 #bhead{font-size:20px;color:#9fd0cc;margin-top:10px;text-align:center}
 #vmain a:not(.vbtn),#vmbody a,.vtalk a{color:#1f6f73;font-weight:700}
 #vapp{max-width:1100px;margin:0 auto;padding:0 12px 40px}
