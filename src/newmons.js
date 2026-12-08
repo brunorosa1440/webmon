@@ -12,7 +12,8 @@ Object.assign(MV,{
  plushpound:{n:'Plush Pound',t:'normal',p:90,a:90,pp:10},
  lumen:{n:'Lumen Burst',t:'electric',p:90,a:90,pp:10,st:'par',sc:20},
  crush:{n:'Crag Crush',t:'rock',p:95,a:85,pp:10},
- tremor:{n:'Titan Tremor',t:'rock',p:120,a:85,pp:5}});
+ tremor:{n:'Titan Tremor',t:'rock',p:120,a:85,pp:5},
+ umbral:{n:'Umbral Rend',t:'shadow',p:95,a:95,pp:10}});
 function imgSpr(code,pal){const c=mkc(64,64),g=c.getContext('2d'),im=g.createImageData(64,64),P=pal.map(hex);
   for(let i=0;i<4096;i++){const ch=code.charCodeAt(i)-97;if(ch<0)continue;const p=P[ch];im.data.set([p[0],p[1],p[2],255],i*4)}g.putImageData(im,0,0);return c}
 function halfSpr(c){const h=mkc(32,32),g=h.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,32,32);return h}
@@ -29,6 +30,8 @@ const NEWSP={
   d:'It charges down mountainsides like a landslide. The amber crystals on its back sharpen as it ages.'},
  terragolem:{n:'Terragolem',t:'rock',b:[90,116,120,40],cr:45,xp:215,learn:[[1,'bash'],[1,'brace'],[14,'hornrush'],[24,'boulder'],[30,'crush'],[42,'tremor']],
   d:'Molten light glows through the cracks in its body. A single stomp can split the ground for miles.'},
+ shadowyn:{n:'Shadow',t:'shadow',float:1,b:[68,96,62,94],cr:45,xp:172,learn:[[1,'lick'],[1,'snarl'],[9,'sneak'],[19,'terror'],[26,'toxicmist'],[34,'umbral']],
+  d:'A wisp of living darkness that flickers like purple flame. Only its red eye can be seen at night.'},
  aurexion:{n:'Aurexion',t:'dragon',b:[100,112,100,108],cr:3,xp:255,legend:1,learn:[[1,'dclaw'],[1,'cyclone'],[1,'brace'],[40,'halo']],
   d:'A legendary creature said to ride the clouds above Storm Peak. Its golden halo glows brighter than lightning.'},
  azuryth:{n:'Azuryth',t:'dragon',b:[104,108,96,112],cr:3,xp:255,legend:1,learn:[[1,'dclaw'],[1,'tidal'],[1,'brace'],[40,'tidefang']],
@@ -72,12 +75,12 @@ Object.assign(DESC,{plushare:'It hugs its friends so warmly that they fall aslee
  cragmaw:'Its jaws can crunch through solid granite. Moss grows on its back after years of sleeping in caves.'});
 SP.fluffin.evo=[{to:'plushare',lv:18}];SP.sparkern.evo=[{to:'lanternox',lv:20}];SP.bouldo.evo=[{to:'cragmaw',lv:22}];
 DEX.splice(DEX.indexOf('fluffin')+1,0,'plushare');DEX.splice(DEX.indexOf('sparkern')+1,0,'lanternox');DEX.splice(DEX.indexOf('bouldo')+1,0,'cragmaw');
-DEX.push('crestwing','honeywisp','ladhorn','rocklet','stonebrute','terragolem','aurexion','azuryth');
-SP.rocklet.evo=[{to:'stonebrute',lv:18}];SP.stonebrute.evo=[{to:'terragolem',lv:34}];
-Object.assign(WORKDEF,{plushare:{spin:3,farm:2},lanternox:{craft:3,gold:2},cragmaw:{mine:3,gold:2},crestwing:{spin:2,chop:1},honeywisp:{farm:3},ladhorn:{chop:2,mine:2},rocklet:{mine:2},stonebrute:{mine:3,gold:1},terragolem:{mine:4,gold:3},aurexion:{spin:3,craft:3,gold:2},azuryth:{gold:3,mine:3,farm:2}});
+DEX.splice(DEX.indexOf('shadeling')+1,0,'shadowyn');DEX.push('crestwing','honeywisp','ladhorn','rocklet','stonebrute','terragolem','aurexion','azuryth');
+SP.shadeling.evo=[{to:'shadowyn',lv:26}];SP.rocklet.evo=[{to:'stonebrute',lv:18}];SP.stonebrute.evo=[{to:'terragolem',lv:34}];
+Object.assign(WORKDEF,{plushare:{spin:3,farm:2},lanternox:{craft:3,gold:2},cragmaw:{mine:3,gold:2},crestwing:{spin:2,chop:1},honeywisp:{farm:3},ladhorn:{chop:2,mine:2},rocklet:{mine:2},shadowyn:{gold:2,craft:2},stonebrute:{mine:3,gold:1},terragolem:{mine:4,gold:3},aurexion:{spin:3,craft:3,gold:2},azuryth:{gold:3,mine:3,farm:2}});
 for(const k in WORKDEF)if(SP[k])SP[k].work=WORKDEF[k];TYPEWORK.dragon={craft:2,gold:2};
 const zp=(id,a)=>{const z=ZONES.find(x=>x.id===id);if(z)z.pool.push(...a)};
-zp('meadow',[['crestwing',18],['honeywisp',10]]);zp('woods',[['honeywisp',16],['ladhorn',12]]);zp('cave',[['ladhorn',14],['rocklet',22]]);zp('peak',[['rocklet',8]]);zp('peak',[['crestwing',12]]);zp('shore',[['crestwing',8]]);
+zp('meadow',[['crestwing',18],['honeywisp',10]]);zp('woods',[['honeywisp',16],['ladhorn',12]]);zp('cave',[['ladhorn',14],['rocklet',22]]);zp('woods',[['shadowyn',3]]);zp('peak',[['rocklet',8]]);zp('peak',[['crestwing',12]]);zp('shore',[['crestwing',8]]);
 
 /* legendary encounters: after becoming Champion, once per day per legend */
 const LEGENDS={peak:{sp:'aurexion',lv:45,place:'Sky Shrine',hint:'Golden light flickers between the storm clouds at the summit...'},
